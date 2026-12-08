@@ -36,6 +36,27 @@ runs daily (and on demand) and deploys to GitHub Pages:
 3. `npm run check` – looks up every unique package on the npm registry and the
    bulk advisory endpoint used by `npm audit`, then writes `data/report.json`.
 4. `npm run build` – renders the Astro site into `dist/`.
+5. `npm run history` – records the day's numbers in `history/` (see below) and
+   the workflow commits the CSV files to `main` when they changed.
+
+### History
+
+`history/all.csv` holds the totals for all repositories, and
+`history/<repository>.csv` one file per repository. Each row has:
+
+| Column | Meaning |
+|---|---|
+| `date` | UTC day of the report |
+| `package_json_files` | scanned package.json files |
+| `plugins` | packages with a Backstage plugin or plugin-module role; for rhdh-plugin-export-overlays, the entries of its `plugins-list.yaml` files |
+| `workspaces` | directories under `workspaces/` (0 for repositories without them) |
+| `dependencies` … `ok` | the badge numbers shown on the site: dependencies, vulnerable, deprecated, major, outdated, stale, unknown, ok |
+
+A file only records changes. When a run produces the same numbers as the last
+row, the file is not touched and nothing is committed. A second run on the same
+day with different numbers replaces that day's row; a run on a new day with
+different numbers appends a row. Run `npm run history` locally only if you mean
+to change the tracked files.
 
 ### Respecting the npm registry
 

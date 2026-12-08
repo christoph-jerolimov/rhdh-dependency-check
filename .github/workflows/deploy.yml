@@ -13,10 +13,10 @@ on:
         default: '24'
         required: false
 
+# Each job asks for what it needs: build pushes the history CSV files,
+# deploy publishes to GitHub Pages.
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 # Only one deployment at a time; do not cancel a running one.
 concurrency:
@@ -27,11 +27,17 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    permissions:
+      contents: write
+      pages: read
     env:
       NPM_CACHE_TTL_HOURS: ${{ github.event.inputs.cache_ttl_hours || '24' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          # Full history so the history commit can be rebased onto a newer main.
+          fetch-depth: 0
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
@@ -84,6 +90,34 @@ jobs:
           SITE: ${{ steps.pages.outputs.origin }}
           BASE_PATH: ${{ steps.pages.outputs.base_path }}
 
+      # Writes history/all.csv and history/<repository>.csv. A file only changes
+      # when today's numbers differ from its last row.
+      - name: Update history CSV files
+        run: npm run history
+
+      # Commits only when a CSV changed, and only for runs on main. Pushes made
+      # with GITHUB_TOKEN do not trigger another workflow run.
+      - name: Commit history changes
+        if: github.ref == 'refs/heads/main'
+        run: |
+          if [ -z "$(git status --porcelain -- history)" ]; then
+            echo "History unchanged; nothing to commit."
+            exit 0
+          fi
+          date=$(node -p "require('./data/report.json').generatedAt.slice(0, 10)")
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add history
+          git commit -m "Update dependency history for ${date}"
+          for attempt in 1 2 3; do
+            if git pull --rebase origin main && git push origin HEAD:main; then
+              exit 0
+            fi
+            sleep $((attempt * 10))
+          done
+          echo "Could not push the history commit" >&2
+          exit 1
+
       - name: Upload report data
         uses: actions/upload-artifact@v7
         with:
@@ -99,6 +133,9 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

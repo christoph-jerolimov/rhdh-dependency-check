@@ -11,6 +11,7 @@
     "clone": "node scripts/clone-repos.ts",
     "collect": "node scripts/collect.ts",
     "check": "node scripts/check.ts",
+    "history": "node scripts/history.ts",
     "report": "npm run clone && npm run collect && npm run check",
     "typecheck": "tsc -p tsconfig.scripts.json && astro check",
     "dev": "astro dev",

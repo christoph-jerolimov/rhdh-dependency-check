@@ -6,7 +6,7 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { dataDir, dependencyFields, ignoredDirectories, packagesFile, repositories, reposDir } from './config.ts';
+import { dataDir, dependencyFields, ignoredDirectories, packagesFile, pluginRoles, repositories, reposDir } from './config.ts';
 import { findLockfile } from './lib/lockfiles.ts';
 import { parseSpec } from './lib/spec.ts';
 import type { CollectedDependency, CollectedPackage, GitInfo, PackagesFile } from './lib/types.ts';
@@ -37,6 +37,23 @@ function gitInfo(dir: string): GitInfo {
   }
 }
 
+/** Directories directly below `<repo>/<workspaceDir>`. */
+function workspaceDirectories(repoDir: string, workspaceDir: string | undefined): string[] {
+  if (!workspaceDir) return [];
+  const dir = path.join(repoDir, workspaceDir);
+  if (!fs.existsSync(dir)) return [];
+  return fs
+    .readdirSync(dir, { withFileTypes: true })
+    .filter((e) => e.isDirectory() && !e.name.startsWith('.'))
+    .map((e) => e.name)
+    .sort();
+}
+
+/** Counts top-level keys (one per plugin) in a plugin list YAML file. */
+function countPluginListEntries(content: string): number {
+  return content.split(/\r?\n/).filter((line) => /^[^#\s][^:]*:/.test(line)).length;
+}
+
 function readPackageJson(file: string, relativeFile: string): Record<string, unknown> | undefined {
   try {
     const json: unknown = JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -45,6 +62,13 @@ function readPackageJson(file: string, relativeFile: string): Record<string, unk
     console.warn(`  Ignoring unreadable ${relativeFile}: ${error instanceof Error ? error.message : String(error)}`);
     return undefined;
   }
+}
+
+function readBackstageRole(json: Record<string, unknown>): string | null {
+  const backstage = json.backstage;
+  if (!backstage || typeof backstage !== 'object') return null;
+  const role = (backstage as { role?: unknown }).role;
+  return typeof role === 'string' ? role : null;
 }
 
 const output: PackagesFile = { generatedAt: new Date().toISOString(), repositories: [] };
@@ -102,17 +126,37 @@ for (const repo of repositories) {
       private: json.private === true,
       workspace,
       lockfile: lockfile ? path.relative(repoDir, lockfile.file).split(path.sep).join('/') : null,
+      backstageRole: readBackstageRole(json),
       dependencies,
     });
   }
   totalFiles += packages.length;
-  console.log(`${repo.name}: ${packages.length} package.json files`);
+
+  const workspaces = workspaceDirectories(repoDir, repo.workspaceDir);
+  let pluginCount: number;
+  let pluginCountSource: 'package-roles' | 'plugin-lists';
+  if (repo.pluginListFile && repo.workspaceDir) {
+    pluginCountSource = 'plugin-lists';
+    pluginCount = 0;
+    for (const ws of workspaces) {
+      const file = path.join(repoDir, repo.workspaceDir, ws, repo.pluginListFile);
+      if (fs.existsSync(file)) pluginCount += countPluginListEntries(fs.readFileSync(file, 'utf8'));
+    }
+  } else {
+    pluginCountSource = 'package-roles';
+    pluginCount = packages.filter((p) => p.backstageRole && pluginRoles.has(p.backstageRole)).length;
+  }
+
+  console.log(`${repo.name}: ${packages.length} package.json files, ${pluginCount} plugins, ${workspaces.length} workspaces`);
   output.repositories.push({
     slug: repo.slug,
     name: repo.name,
     url: repo.url,
     description: repo.description,
     workspaceDir: repo.workspaceDir ?? null,
+    workspaceCount: workspaces.length,
+    pluginCount,
+    pluginCountSource,
     ...gitInfo(repoDir),
     packages,
   });

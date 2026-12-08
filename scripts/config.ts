@@ -10,6 +10,9 @@ export const cacheDir = path.join(rootDir, '.cache', 'npm');
 export const packagesFile = path.join(dataDir, 'packages.json');
 export const reportFile = path.join(dataDir, 'report.json');
 
+/** Tracked CSV files with the daily numbers; committed by the deploy workflow. */
+export const historyDir = path.join(rootDir, 'history');
+
 /**
  * Repositories that are cloned and scanned.
  *
@@ -50,6 +53,7 @@ export const repositories: RepositoryConfig[] = [
     url: 'https://github.com/redhat-developer/rhdh-plugin-export-overlays',
     description: 'Overlays used to export dynamic plugins for Red Hat Developer Hub.',
     workspaceDir: 'workspaces',
+    pluginListFile: 'plugins-list.yaml',
   },
 ];
 
@@ -76,6 +80,14 @@ export const dependencyFields: ReadonlyArray<readonly [field: string, type: Depe
   ['peerDependencies', 'peer'],
   ['optionalDependencies', 'optional'],
 ];
+
+/** `backstage.role` values that count as a plugin. */
+export const pluginRoles: ReadonlySet<string> = new Set([
+  'frontend-plugin',
+  'backend-plugin',
+  'frontend-plugin-module',
+  'backend-plugin-module',
+]);
 
 /** A "latest" release older than this is flagged as stale. */
 export const staleAfterDays = 365;

@@ -15,6 +15,12 @@ export interface RepositoryConfig {
   description: string;
   /** Directory whose direct children are workspaces; package.json files below it are grouped by that child. */
   workspaceDir?: string;
+  /**
+   * File name inside each workspace that lists the plugins the repository
+   * exports, one top-level YAML key per plugin. Used to count plugins in
+   * repositories that do not contain the plugin packages themselves.
+   */
+  pluginListFile?: string;
 }
 
 /** A dependency as read from package.json (output of collect). */
@@ -37,6 +43,8 @@ export interface CollectedPackage {
   private: boolean;
   workspace: string | null;
   lockfile: string | null;
+  /** `backstage.role` from package.json, e.g. "frontend-plugin". */
+  backstageRole: string | null;
   dependencies: CollectedDependency[];
 }
 
@@ -52,6 +60,11 @@ export interface CollectedRepository extends GitInfo {
   url: string;
   description: string;
   workspaceDir: string | null;
+  /** Directories under `workspaceDir`; 0 for repositories without workspaces. */
+  workspaceCount: number;
+  /** Plugin packages (by Backstage role), or entries of the plugin list files. */
+  pluginCount: number;
+  pluginCountSource: 'package-roles' | 'plugin-lists';
   packages: CollectedPackage[];
 }
 
