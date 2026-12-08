@@ -50,7 +50,8 @@ runs daily (and on demand) and deploys to GitHub Pages:
 ## Local development
 
 The pipeline scripts in `scripts/` are TypeScript and run directly on Node
-(22.18 or newer) using its built-in type stripping, so there is no build step.
+(26 or newer, the current LTS) using its built-in type stripping, so there is no
+build step.
 `npm run typecheck` checks both the scripts and the Astro site.
 
 ```sh
