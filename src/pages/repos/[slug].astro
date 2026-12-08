@@ -1,6 +1,8 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import Counts from '../../components/Counts.astro';
+import HistoryCharts from '../../components/HistoryCharts.astro';
+
 import Controls from '../../components/Controls.astro';
 import PackageSection from '../../components/PackageSection.astro';
 import { groupByWorkspace, issueCount, loadReport } from '../../lib/data';
@@ -15,6 +17,7 @@ export function getStaticPaths() {
 const { repo } = Astro.props as { repo: Repository };
 const grouped = Boolean(repo.workspaceDir);
 const workspaces = grouped ? groupByWorkspace(repo.packages) : [];
+const reportDate = loadReport()?.generatedAt.slice(0, 10) ?? new Date().toISOString().slice(0, 10);
 ---
 <Layout title={repo.name} description={`Dependency status of every package.json in ${repo.name}.`}>
   <h1><a href={repo.url} target="_blank" rel="noopener">{repo.name}</a></h1>
@@ -25,6 +28,13 @@ const workspaces = grouped ? groupByWorkspace(repo.packages) : [];
     {grouped && <span> · {workspaces.filter((w) => w.name).length} workspaces under <code>{repo.workspaceDir}/</code></span>}
   </p>
   <p><Counts summary={repo.summary} /></p>
+
+  <details class="hbox" open>
+    <summary><span class="title">History</span></summary>
+    <div class="body">
+      <HistoryCharts file={`${repo.slug}.csv`} reportDate={reportDate} sourceUrl={`https://github.com/christoph-jerolimov/rhdh-dependency-check/blob/main/history/${repo.slug}.csv`} omit={grouped ? [] : ['workspaces']} />
+    </div>
+  </details>
 
   <Controls />
 

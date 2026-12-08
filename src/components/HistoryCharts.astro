@@ -1,0 +1,146 @@
+---
+import { buildChart, chartSize, loadHistory, metrics, type MetricKey } from '../lib/history';
+
+interface Props {
+  /** File name inside history/, e.g. "all.csv". */
+  file: string;
+  /** UTC day of the current report; lines extend to it. */
+  reportDate: string;
+  /** GitHub URL of the CSV file. */
+  sourceUrl: string;
+  /** Metrics that do not apply to this repository. */
+  omit?: MetricKey[];
+}
+const { file, reportDate, sourceUrl, omit = [] } = Astro.props;
+const rows = loadHistory(file);
+const applicable = metrics.filter((m) => !omit.includes(m.key));
+const allZero = rows ? applicable.filter((m) => rows.every((r) => (Number(r[m.key]) || 0) === 0)) : [];
+const charts = rows?.length ? applicable.filter((m) => !allZero.includes(m)).map((m) => buildChart(rows, m, reportDate)) : [];
+const { width, height, left, right } = chartSize;
+---
+<section class="history">
+  {!rows?.length ? (
+    <p class="muted small">No history recorded yet. The daily workflow adds the first row on its next run.</p>
+  ) : (
+    <>
+      <p class="muted small">
+        One line per measure, each with its own scale. A row is recorded only when the numbers change, so each value
+        holds until the next change. {rows.length} recorded {rows.length === 1 ? 'row' : 'rows'} since {rows[0]!.date}.
+        {allZero.length > 0 && <span> Always 0, so not drawn: {allZero.map((m) => m.label.toLowerCase()).join(', ')}.</span>}
+      </p>
+      <div class="hgrid">
+        {charts.map((c) => (
+          <figure class="hchart" data-points={JSON.stringify(c.points.map((p) => [Number(p.x.toFixed(1)), Number(p.y.toFixed(1)), p.value, p.span]))}>
+            <figcaption>
+              <span class="hlabel">{c.label}</span>
+              <span class="hvalue">{c.latest.toLocaleString('en-US')}</span>
+              <span class="hdelta">{c.deltaText}</span>
+            </figcaption>
+            <div class="hplot">
+              <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={c.ariaLabel} tabindex="0">
+                {c.yTicks.map((t) => (
+                  <g>
+                    <line class="hgridline" x1={left} x2={width - right} y1={t.y} y2={t.y} />
+                    <text class="htick" x={left - 6} y={t.y} text-anchor="end" dominant-baseline="middle">{t.label}</text>
+                  </g>
+                ))}
+                {c.xLabels.map((l) => (
+                  <text class="htick" x={l.x} y={height - 6} text-anchor={l.anchor}>{l.label}</text>
+                ))}
+                <path class="hline" d={c.path} />
+                <line class="hcross" x1="0" x2="0" y1={chartSize.top} y2={height - chartSize.bottom} visibility="hidden" />
+                <circle class="hdot" cx={c.end.x} cy={c.end.y} r="4" />
+                <circle class="hdot hactive" cx="0" cy="0" r="4" visibility="hidden" />
+              </svg>
+              <div class="htip" role="status" aria-live="polite" hidden>
+                <strong class="htip-value"></strong>
+                <span class="htip-span"></span>
+              </div>
+            </div>
+          </figure>
+        ))}
+      </div>
+      <details class="htable">
+        <summary>Show as table</summary>
+        <div class="body">
+          <table class="overview">
+            <thead>
+              <tr>
+                <th>Date</th>
+                {applicable.map((m) => <th class="num">{m.label}</th>)}
+              </tr>
+            </thead>
+            <tbody>
+              {[...rows].reverse().map((row) => (
+                <tr>
+                  <td>{row.date}</td>
+                  {applicable.map((m) => <td class="num">{row[m.key] === '' ? '–' : Number(row[m.key]).toLocaleString('en-US')}</td>)}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p class="small"><a href={sourceUrl} target="_blank" rel="noopener">{file} on GitHub</a></p>
+        </div>
+      </details>
+    </>
+  )}
+</section>
+
+<script>
+  // Crosshair + tooltip: snaps to the recorded change under the pointer.
+  // Arrow keys step through the changes when a chart has keyboard focus.
+  for (const figure of document.querySelectorAll<HTMLElement>('figure.hchart')) {
+    const svg = figure.querySelector('svg')!;
+    const cross = svg.querySelector<SVGLineElement>('.hcross')!;
+    const dot = svg.querySelector<SVGCircleElement>('.hactive')!;
+    const tip = figure.querySelector<HTMLElement>('.htip')!;
+    const tipValue = tip.querySelector<HTMLElement>('.htip-value')!;
+    const tipSpan = tip.querySelector<HTMLElement>('.htip-span')!;
+    const points = JSON.parse(figure.dataset.points ?? '[]') as [number, number, number, string][];
+    const viewWidth = svg.viewBox.baseVal.width;
+    let active = -1;
+
+    const show = (i: number) => {
+      const point = points[i];
+      if (!point) return;
+      active = i;
+      const [x, y, value, span] = point;
+      cross.setAttribute('x1', String(x));
+      cross.setAttribute('x2', String(x));
+      cross.setAttribute('visibility', 'visible');
+      dot.setAttribute('cx', String(x));
+      dot.setAttribute('cy', String(y));
+      dot.setAttribute('visibility', 'visible');
+      tipValue.textContent = value.toLocaleString('en-US');
+      tipSpan.textContent = span;
+      tip.hidden = false;
+      const ratio = x / viewWidth;
+      tip.style.left = `${ratio * 100}%`;
+      tip.style.transform = ratio > 0.6 ? 'translateX(calc(-100% - 8px))' : 'translateX(8px)';
+    };
+    const hide = () => {
+      active = -1;
+      cross.setAttribute('visibility', 'hidden');
+      dot.setAttribute('visibility', 'hidden');
+      tip.hidden = true;
+    };
+
+    svg.addEventListener('pointermove', (event) => {
+      const rect = svg.getBoundingClientRect();
+      const vx = ((event.clientX - rect.left) / rect.width) * viewWidth;
+      let i = 0;
+      for (let k = 0; k < points.length; k++) if (points[k]![0] <= vx) i = k;
+      show(i);
+    });
+    svg.addEventListener('pointerleave', hide);
+    svg.addEventListener('focus', () => show(points.length - 1));
+    svg.addEventListener('blur', hide);
+    svg.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowLeft') show(Math.max(0, active - 1));
+      else if (event.key === 'ArrowRight') show(Math.min(points.length - 1, active + 1));
+      else if (event.key === 'Escape') hide();
+      else return;
+      event.preventDefault();
+    });
+  }
+</script>

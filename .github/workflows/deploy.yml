@@ -84,16 +84,17 @@ jobs:
           path: .cache/npm
           key: ${{ steps.npm-cache.outputs.cache-primary-key }}
 
+      # Writes history/all.csv and history/<repository>.csv. A file only changes
+      # when today's numbers differ from its last row.
+      # Runs before the build so the history charts include this run.
+      - name: Update history CSV files
+        run: npm run history
+
       - name: Build site
         run: npm run build
         env:
           SITE: ${{ steps.pages.outputs.origin }}
           BASE_PATH: ${{ steps.pages.outputs.base_path }}
-
-      # Writes history/all.csv and history/<repository>.csv. A file only changes
-      # when today's numbers differ from its last row.
-      - name: Update history CSV files
-        run: npm run history
 
       # Commits only when a CSV changed, and only for runs on main. Pushes made
       # with GITHUB_TOKEN do not trigger another workflow run.

@@ -1,6 +1,7 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import Counts from '../components/Counts.astro';
+import HistoryCharts from '../components/HistoryCharts.astro';
 import { loadReport, issueCount } from '../lib/data';
 import { formatDate, href } from '../lib/format';
 
@@ -47,6 +48,9 @@ const vulnerablePackages = packages.filter((p) => p.advisories.length).length;
           </div>
         ))}
       </div>
+
+      <h2>History</h2>
+      <HistoryCharts file="all.csv" reportDate={report.generatedAt.slice(0, 10)} sourceUrl="https://github.com/christoph-jerolimov/rhdh-dependency-check/blob/main/history/all.csv" />
 
       <h2>How to read the status</h2>
       <div class="legend">
