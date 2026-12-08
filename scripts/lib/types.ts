@@ -123,6 +123,8 @@ export interface PackageInfo {
   homepage: string | null;
   advisories: Advisory[];
   usageCount: number;
+  /** Usages that are on the latest version while it is older than the stale threshold. */
+  staleUsages: number;
   resolvedVersions: string[];
   repositories: string[];
 }

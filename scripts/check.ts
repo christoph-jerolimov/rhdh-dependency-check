@@ -108,6 +108,7 @@ for (const repo of input.repositories) {
 
 interface Usage {
   count: number;
+  stale: number;
   resolved: Set<string>;
   repositories: Set<string>;
 }
@@ -116,8 +117,9 @@ for (const repo of report.repositories) {
   for (const pkg of repo.packages) {
     for (const dep of pkg.dependencies) {
       if (!names.has(dep.packageName)) continue;
-      const usage = usagesByName.get(dep.packageName) ?? { count: 0, resolved: new Set<string>(), repositories: new Set<string>() };
+      const usage = usagesByName.get(dep.packageName) ?? { count: 0, stale: 0, resolved: new Set<string>(), repositories: new Set<string>() };
       usage.count++;
+      if (dep.flags.stale) usage.stale++;
       if (dep.resolved) usage.resolved.add(dep.resolved);
       usage.repositories.add(repo.slug);
       usagesByName.set(dep.packageName, usage);
@@ -128,7 +130,7 @@ for (const name of [...names].sort()) {
   const info = infoByName.get(name);
   const latest = info?.distTags?.latest ?? null;
   const latestTime = latest ? (info?.versions?.[latest]?.time ?? null) : null;
-  const usage = usagesByName.get(name) ?? { count: 0, resolved: new Set<string>(), repositories: new Set<string>() };
+  const usage = usagesByName.get(name) ?? { count: 0, stale: 0, resolved: new Set<string>(), repositories: new Set<string>() };
   const packageInfo: PackageInfo = {
     name,
     latest,
@@ -140,6 +142,7 @@ for (const name of [...names].sort()) {
     homepage: info?.homepage ?? null,
     advisories: advisoriesByName[name] ?? [],
     usageCount: usage.count,
+    staleUsages: usage.stale,
     resolvedVersions: [...usage.resolved].sort(),
     repositories: [...usage.repositories],
   };

@@ -37,7 +37,7 @@ const report = loadReport();
     </main>
     <footer class="site">
       Data from the npm registry. Outdated = a newer <code>latest</code> exists than the resolved version;
-      stale = the newest release is older than {report?.staleAfterDays ?? 365} days; security = an npm advisory matches the resolved version.
+      stale = the resolved version is the latest, but it is older than {report?.staleAfterDays ?? 365} days; security = an npm advisory matches the resolved version.
       Source: <a href="https://github.com/christoph-jerolimov/rhdh-dependency-check">christoph-jerolimov/rhdh-dependency-check</a>.
     </footer>
   </body>

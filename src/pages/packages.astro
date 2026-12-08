@@ -12,7 +12,7 @@ function level(p: (typeof packages)[number]) {
   if (p.advisories.length) return 'vulnerable';
   if (p.deprecated) return 'deprecated';
   if (p.notFound || p.error) return 'unknown';
-  if (p.latestAgeDays !== null && p.latestAgeDays > staleAfterDays) return 'stale';
+  if (p.staleUsages > 0) return 'stale';
   return 'ok';
 }
 ---
@@ -43,8 +43,13 @@ function level(p: (typeof packages)[number]) {
             {p.deprecated && <span class="detail" title={p.deprecated}>Deprecated: {p.deprecated.length > 160 ? `${p.deprecated.slice(0, 160)}…` : p.deprecated}</span>}
             {p.notFound && <span class="detail">not found on the npm registry</span>}
             {p.error && <span class="detail">lookup failed: {p.error}</span>}
-            {p.latestAgeDays !== null && p.latestAgeDays > staleAfterDays && <span class="badge stale">no release for {formatAge(p.latestAgeDays).replace(' ago', '')}</span>}
+            {level(p) === 'stale' && (
+              <span class="badge stale" title={`${p.staleUsages} of ${p.usageCount} usages are on the latest version`}>no release for {formatAge(p.latestAgeDays).replace(' ago', '')}</span>
+            )}
             {level(p) === 'ok' && <span class="badge ok">active</span>}
+            {level(p) === 'ok' && p.latestAgeDays !== null && p.latestAgeDays > staleAfterDays && (
+              <span class="detail">Latest release is {formatAge(p.latestAgeDays).replace(' ago', ' old')}, but no usage is on it yet</span>
+            )}
           </td>
         </tr>
       ))}

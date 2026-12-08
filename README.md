@@ -16,7 +16,8 @@ checked against the npm registry for
   (the lockfile version, or the highest version matching the range),
 - **deprecated**: the resolved or the latest version is deprecated,
 - **security**: an npm security advisory covers the resolved version,
-- **stale**: the newest release of the package is older than a year.
+- **stale**: the resolved version is already the latest, but that release is
+  older than a year. Outdated dependencies are never marked stale.
 
 Repositories with a `workspaces/` directory (community-plugins, rhdh-plugins,
 rhdh-plugin-export-overlays) are grouped by workspace; every workspace and

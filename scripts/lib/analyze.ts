@@ -142,8 +142,11 @@ export function analyzeDependency(
     };
   }
 
-  // Stale: the newest release is older than the threshold.
-  if (result.latestAgeDays !== null && result.latestAgeDays > staleAfterDays) {
+  // Stale: the version in use is already the latest, but that release is older
+  // than the threshold. Outdated dependencies are never stale; the update is
+  // the more useful signal for them.
+  const onLatest = Boolean(resolved && latest && semver.valid(resolved, { loose: true }) && semver.gte(resolved, latest, { loose: true }));
+  if (onLatest && result.latestAgeDays !== null && result.latestAgeDays > staleAfterDays) {
     result.flags.stale = { days: result.latestAgeDays };
   }
 

@@ -7,7 +7,7 @@ import { formatDate, href } from '../lib/format';
 const report = loadReport();
 const packages = report ? Object.values(report.packages) : [];
 const deprecatedPackages = packages.filter((p) => p.deprecated).length;
-const stalePackages = packages.filter((p) => p.latestAgeDays !== null && p.latestAgeDays > (report?.staleAfterDays ?? 365)).length;
+const stalePackages = packages.filter((p) => p.staleUsages > 0).length;
 const vulnerablePackages = packages.filter((p) => p.advisories.length).length;
 ---
 <Layout title="Overview" description="Dependency health of Backstage, RHDH and related plugin repositories.">
@@ -26,7 +26,7 @@ const vulnerablePackages = packages.filter((p) => p.advisories.length).length;
       <h2>All repositories</h2>
       <p><Counts summary={report.summary} /></p>
       <p class="muted small">
-        {packages.length} unique npm packages: {vulnerablePackages} with advisories, {deprecatedPackages} deprecated, {stalePackages} without a release for over a year.
+        {packages.length} unique npm packages: {vulnerablePackages} with advisories, {deprecatedPackages} deprecated, {stalePackages} stale (used at their latest version, which is over a year old).
         <a href={href('/packages/')}>Browse all packages</a>.
       </p>
 
@@ -54,7 +54,7 @@ const vulnerablePackages = packages.filter((p) => p.advisories.length).length;
         <span><span class="badge deprecated">deprecated</span> the resolved or the latest version is deprecated on npm</span>
         <span><span class="badge outdated-major">major update</span> a newer major version is published</span>
         <span><span class="badge outdated">outdated</span> a newer minor or patch version is published</span>
-        <span><span class="badge stale">stale</span> up to date, but the latest release is older than {report.staleAfterDays} days</span>
+        <span><span class="badge stale">stale</span> the resolved version is the latest, but it was released more than {report.staleAfterDays} days ago</span>
         <span><span class="badge ok">up to date</span> the resolved version is the latest</span>
         <span><span class="badge local">local</span> workspace, link or git dependency, not checked</span>
         <span><span class="badge unknown">unknown</span> not found on npm or lookup failed</span>
