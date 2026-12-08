@@ -19,12 +19,12 @@
     "astro": "astro"
   },
   "dependencies": {
-    "astro": "^7.3.8",
-    "semver": "^7.8.5"
+    "astro": "^7.4.14",
+    "semver": "^7.8.6"
   },
   "devDependencies": {
-    "@astrojs/check": "^0.9.10",
-    "@types/node": "^22.20.5",
+    "@astrojs/check": "^0.9.12",
+    "@types/node": "^22.20.7",
     "@types/semver": "^7.8.0",
     "typescript": "^6.0.3"
   }
