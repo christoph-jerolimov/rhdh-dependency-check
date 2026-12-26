@@ -216,6 +216,8 @@ export interface KnipPackage {
   unusedDevDependencies: KnipIssue[];
   /** Packages imported in the code but missing from package.json; `file` is the importing source file. */
   unlistedDependencies: KnipIssue[];
+  /** Optional peerDependencies that the code references. */
+  referencedOptionalPeerDependencies: KnipIssue[];
 }
 
 export interface KnipRepository extends GitInfo {

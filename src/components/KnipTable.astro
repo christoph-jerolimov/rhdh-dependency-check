@@ -1,5 +1,5 @@
 ---
-/** Unlisted dependencies, unused dependencies and unused devDependencies of the given packages, one row per package. */
+/** Unlisted dependencies, unused dependencies, unused devDependencies and referenced optional peerDependencies of the given packages, one row per package. */
 import type { KnipIssue, KnipPackage, KnipRepository } from '../lib/types';
 
 interface Props {
@@ -12,11 +12,11 @@ const blob = (file: string) => `${repo.url}/blob/${ref}/${file}`;
 const issueUrl = (pkg: KnipPackage, issue: KnipIssue) =>
   issue.file ? `${blob(`${pkg.dir}/${issue.file}`)}${issue.line ? `#L${issue.line}` : ''}` : blob(pkg.file);
 const filterName = (pkg: KnipPackage) =>
-  [pkg.name ?? pkg.dir, ...pkg.unlistedDependencies.map((i) => i.name), ...pkg.unusedDependencies.map((i) => i.name), ...pkg.unusedDevDependencies.map((i) => i.name)].join(' ').toLowerCase();
+  [pkg.name ?? pkg.dir, ...pkg.unlistedDependencies.map((i) => i.name), ...pkg.unusedDependencies.map((i) => i.name), ...pkg.unusedDevDependencies.map((i) => i.name), ...pkg.referencedOptionalPeerDependencies.map((i) => i.name)].join(' ').toLowerCase();
 ---
 <table class="deps knip">
   <thead>
-    <tr><th>Package / plugin</th><th title="imported in the code, but missing from package.json">Unlisted dependencies</th><th>Unused dependencies</th><th>Unused devDependencies</th></tr>
+    <tr><th>Package / plugin</th><th title="imported in the code, but missing from package.json">Unlisted dependencies</th><th>Unused dependencies</th><th>Unused devDependencies</th><th title="optional peerDependencies that the code references">Referenced optional peerDependencies</th></tr>
   </thead>
   <tbody>
     {packages.map((pkg) => (
@@ -39,7 +39,7 @@ const filterName = (pkg: KnipPackage) =>
             </ul>
           )}
         </td>
-        {[pkg.unusedDependencies, pkg.unusedDevDependencies].map((issues) => (
+        {[pkg.unusedDependencies, pkg.unusedDevDependencies, pkg.referencedOptionalPeerDependencies].map((issues) => (
           <td>
             {issues.length === 0 ? <span class="muted">–</span> : (
               <ul class="knip-list">
