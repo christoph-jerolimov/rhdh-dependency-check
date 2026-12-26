@@ -16,6 +16,8 @@ export const knipReportFileName = 'knip-report.md';
 
 /** Tracked CSV files with the daily numbers; committed by the deploy workflow. */
 export const historyDir = path.join(rootDir, 'history');
+/** The same for the numbers of the Knip reports page. */
+export const knipHistoryDir = path.join(historyDir, 'knip');
 
 /**
  * Repositories that are cloned and scanned.

@@ -1,7 +1,9 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import Controls from '../components/Controls.astro';
+import HistoryCharts from '../components/HistoryCharts.astro';
 import KnipTable from '../components/KnipTable.astro';
+import { knipHistoryColumns, knipMetrics } from '../lib/history';
 import { loadKnip } from '../lib/data';
 import { anchorId, formatDate } from '../lib/format';
 import type { KnipPackage } from '../lib/types';
@@ -27,6 +29,8 @@ const repos = (knip?.repositories ?? []).map((repo) => {
   return { repo, findings, workspaces, deps: count(findings, 'unusedDependencies'), devDeps: count(findings, 'unusedDevDependencies'), unlisted: count(findings, 'unlistedDependencies'), optionalPeers: count(findings, 'referencedOptionalPeerDependencies') };
 });
 const all = repos.flatMap((r) => r.findings);
+const reportDate = knip?.generatedAt.slice(0, 10) ?? new Date().toISOString().slice(0, 10);
+const historyUrl = (file: string) => `https://github.com/christoph-jerolimov/rhdh-dependency-check/blob/main/history/knip/${file}`;
 const reportCount = repos.reduce((sum, r) => sum + r.repo.packages.length, 0);
 ---
 <Layout title="Knip reports" description="Unlisted and unused dependencies from the knip-report.md files of the scanned repositories.">
@@ -70,6 +74,13 @@ const reportCount = repos.reduce((sum, r) => sum + r.repo.packages.length, 0);
         </tbody>
       </table>
 
+      <details class="hbox" open>
+        <summary><span class="title">History, all repositories</span></summary>
+        <div class="body">
+          <HistoryCharts file="knip/all.csv" reportDate={reportDate} sourceUrl={historyUrl('all.csv')} metrics={knipMetrics} columns={knipHistoryColumns} />
+        </div>
+      </details>
+
       <Controls showProblemsOnly={false} filterPlaceholder="Filter by package or dependency name…" />
 
       {repos.map((r) => (
@@ -79,18 +90,27 @@ const reportCount = repos.reduce((sum, r) => sum + r.repo.packages.length, 0);
             {r.repo.commit && <span>Commit <a href={`${r.repo.url}/commit/${r.repo.commit}`} target="_blank" rel="noopener"><code>{r.repo.commit.slice(0, 7)}</code></a> from {formatDate(r.repo.commitDate)} · </span>}
             {r.repo.packages.length === 0
               ? 'no knip-report.md files in this repository'
-              : `${r.repo.packages.length} knip-report.md files, ${r.findings.length} with findings · ${r.unlisted} unlisted dependencies · ${r.deps} unused dependencies · ${r.devDeps} unused devDependencies${r.optionalPeers > 0 ? ` · ${r.optionalPeers} referenced optional peerDependencies` : ''}`}
+              : `${r.repo.packages.length} knip-report.md files, ${r.findings.length} with findings${r.unlisted > 0 ? ` · ${r.unlisted} unlisted dependencies` : ''} · ${r.deps} unused dependencies · ${r.devDeps} unused devDependencies${r.optionalPeers > 0 ? ` · ${r.optionalPeers} referenced optional peerDependencies` : ''}`}
           </p>
+
+          {r.repo.packages.length > 0 && (
+            <details class="hbox">
+              <summary><span class="title">History</span></summary>
+              <div class="body">
+                <HistoryCharts file={`knip/${r.repo.slug}.csv`} reportDate={reportDate} sourceUrl={historyUrl(`${r.repo.slug}.csv`)} metrics={knipMetrics} columns={knipHistoryColumns} />
+              </div>
+            </details>
+          )}
 
           {r.repo.packages.length > 0 && r.findings.length === 0 && <p class="muted">No findings reported.</p>}
 
-          {r.findings.length > 0 && !r.repo.workspaceDir && <KnipTable repo={r.repo} packages={r.findings} showOptionalPeers={r.optionalPeers > 0} />}
+          {r.findings.length > 0 && !r.repo.workspaceDir && <KnipTable repo={r.repo} packages={r.findings} showOptionalPeers={r.optionalPeers > 0} showUnlisted={r.unlisted > 0} />}
 
           {r.workspaces.length > 0 && (
             <>
               <table class="overview">
                 <thead>
-                  <tr><th>Workspace</th><th class="num">knip-report.md files</th><th class="num">packages with findings</th><th class="num">unlisted dependencies</th><th class="num">unused dependencies</th><th class="num">unused devDependencies</th>{r.optionalPeers > 0 && <th class="num">referenced optional peerDependencies</th>}</tr>
+                  <tr><th>Workspace</th><th class="num">knip-report.md files</th><th class="num">packages with findings</th>{r.unlisted > 0 && <th class="num">unlisted dependencies</th>}<th class="num">unused dependencies</th><th class="num">unused devDependencies</th>{r.optionalPeers > 0 && <th class="num">referenced optional peerDependencies</th>}</tr>
                 </thead>
                 <tbody>
                   {r.workspaces.map((ws) => (
@@ -98,7 +118,7 @@ const reportCount = repos.reduce((sum, r) => sum + r.repo.packages.length, 0);
                       <td><a href={`#${anchorId('knip', r.repo.slug, ws.name ?? 'root')}`}>{ws.name ?? '(outside workspaces)'}</a></td>
                       <td class="num">{ws.reports}</td>
                       <td class="num">{ws.packages.length}</td>
-                      <td class="num">{count(ws.packages, 'unlistedDependencies') || ''}</td>
+                      {r.unlisted > 0 && <td class="num">{count(ws.packages, 'unlistedDependencies') || ''}</td>}
                       <td class="num">{count(ws.packages, 'unusedDependencies') || ''}</td>
                       <td class="num">{count(ws.packages, 'unusedDevDependencies') || ''}</td>
                       {r.optionalPeers > 0 && <td class="num">{count(ws.packages, 'referencedOptionalPeerDependencies') || ''}</td>}
@@ -113,14 +133,14 @@ const reportCount = repos.reduce((sum, r) => sum + r.repo.packages.length, 0);
                     <span class="path">{ws.packages.length} {ws.packages.length === 1 ? 'package' : 'packages'} with findings</span>
                     <span class="spacer"></span>
                     <span class="counts">
-                      <span class={`badge ${count(ws.packages, 'unlistedDependencies') ? 'deprecated' : 'zero'}`}>{count(ws.packages, 'unlistedDependencies')} unlisted</span>
+                      {r.unlisted > 0 && <span class={`badge ${count(ws.packages, 'unlistedDependencies') ? 'deprecated' : 'zero'}`}>{count(ws.packages, 'unlistedDependencies')} unlisted</span>}
                       <span class={`badge ${count(ws.packages, 'unusedDependencies') ? 'outdated-major' : 'zero'}`}>{count(ws.packages, 'unusedDependencies')} unused deps</span>
                       <span class={`badge ${count(ws.packages, 'unusedDevDependencies') ? 'outdated' : 'zero'}`}>{count(ws.packages, 'unusedDevDependencies')} unused devDeps</span>
                       {count(ws.packages, 'referencedOptionalPeerDependencies') > 0 && <span class="badge type">{count(ws.packages, 'referencedOptionalPeerDependencies')} optional peers</span>}
                     </span>
                   </summary>
                   <div class="body knip-body">
-                    <KnipTable repo={r.repo} packages={ws.packages} showOptionalPeers={r.optionalPeers > 0} />
+                    <KnipTable repo={r.repo} packages={ws.packages} showOptionalPeers={r.optionalPeers > 0} showUnlisted={r.unlisted > 0} />
                   </div>
                 </details>
               ))}

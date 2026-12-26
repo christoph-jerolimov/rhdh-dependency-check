@@ -72,6 +72,12 @@ runs daily (and on demand) and deploys to GitHub Pages:
 
 The split columns were added later; rows recorded before that leave them empty.
 
+The numbers of the *Knip reports* page are recorded the same way in
+`history/knip/all.csv` and `history/knip/<repository>.csv`, with the columns
+`date`, `knip_reports`, `packages_with_findings`, `unlisted_dependencies`,
+`unused_dependencies`, `unused_dev_dependencies` and
+`referenced_optional_peer_dependencies`.
+
 A file only records changes. When a run produces the same numbers as the last
 row, the file is not touched and nothing is committed. A second run on the same
 day with different numbers replaces that day's row; a run on a new day with

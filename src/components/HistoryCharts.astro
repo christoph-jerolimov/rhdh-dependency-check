@@ -1,18 +1,21 @@
 ---
-import { buildChart, chartSize, loadHistory, metrics, recordedRows, type MetricKey } from '../lib/history';
+import { buildChart, chartSize, historyColumns, loadHistory, metrics as dependencyMetrics, recordedRows, type Metric } from '../lib/history';
 
 interface Props {
-  /** File name inside history/, e.g. "all.csv". */
+  /** File inside history/, e.g. "all.csv" or "knip/all.csv". */
   file: string;
   /** UTC day of the current report; lines extend to it. */
   reportDate: string;
   /** GitHub URL of the CSV file. */
   sourceUrl: string;
   /** Metrics that do not apply to this repository. */
-  omit?: MetricKey[];
+  omit?: string[];
+  /** Measures to draw and the CSV columns to read; the dependency numbers by default. */
+  metrics?: Metric[];
+  columns?: readonly string[];
 }
-const { file, reportDate, sourceUrl, omit = [] } = Astro.props;
-const rows = loadHistory(file);
+const { file, reportDate, sourceUrl, omit = [], metrics = dependencyMetrics, columns = historyColumns } = Astro.props;
+const rows = loadHistory(file, columns);
 // Measures added later have no value in older rows: each chart starts at its
 // first recorded value, and a measure without any value yet is left out.
 const applicable = metrics.filter((m) => !omit.includes(m.key) && rows !== null && recordedRows(rows, m.key).length > 0);

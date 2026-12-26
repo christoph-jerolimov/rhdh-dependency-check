@@ -7,8 +7,11 @@ interface Props {
   packages: KnipPackage[];
   /** The referenced optional peerDependencies column; left out for repositories without any. */
   showOptionalPeers?: boolean;
+  /** The unlisted dependencies column; left out for repositories without any. */
+  showUnlisted?: boolean;
 }
-const { repo, packages, showOptionalPeers = true } = Astro.props;
+const { repo, packages, showOptionalPeers = true, showUnlisted = true } = Astro.props;
+const columns = 3 + (showUnlisted ? 1 : 0) + (showOptionalPeers ? 1 : 0);
 const ref = repo.commit ?? 'HEAD';
 const blob = (file: string) => `${repo.url}/blob/${ref}/${file}`;
 const issueUrl = (pkg: KnipPackage, issue: KnipIssue) =>
@@ -16,9 +19,9 @@ const issueUrl = (pkg: KnipPackage, issue: KnipIssue) =>
 const filterName = (pkg: KnipPackage) =>
   [pkg.name ?? pkg.dir, ...pkg.unlistedDependencies.map((i) => i.name), ...pkg.unusedDependencies.map((i) => i.name), ...pkg.unusedDevDependencies.map((i) => i.name), ...pkg.referencedOptionalPeerDependencies.map((i) => i.name)].join(' ').toLowerCase();
 ---
-<table class={`deps knip ${showOptionalPeers ? 'cols-5' : 'cols-4'}`}>
+<table class={`deps knip cols-${columns}`}>
   <thead>
-    <tr><th>Package / plugin</th><th title="imported in the code, but missing from package.json">Unlisted dependencies</th><th>Unused dependencies</th><th>Unused devDependencies</th>{showOptionalPeers && <th title="optional peerDependencies that the code references">Referenced optional peerDependencies</th>}</tr>
+    <tr><th>Package / plugin</th>{showUnlisted && <th title="imported in the code, but missing from package.json">Unlisted dependencies</th>}<th>Unused dependencies</th><th>Unused devDependencies</th>{showOptionalPeers && <th title="optional peerDependencies that the code references">Referenced optional peerDependencies</th>}</tr>
   </thead>
   <tbody>
     {packages.map((pkg) => (
@@ -29,18 +32,20 @@ const filterName = (pkg: KnipPackage) =>
             {pkg.dir}{pkg.backstageRole && <span> · {pkg.backstageRole}</span>} · <a href={blob(pkg.file)} target="_blank" rel="noopener">report</a>
           </span>
         </td>
-        <td>
-          {pkg.unlistedDependencies.length === 0 ? <span class="muted">–</span> : (
-            <ul class="knip-list">
-              {pkg.unlistedDependencies.map((issue) => (
-                <li>
-                  <a href={issueUrl(pkg, issue)} target="_blank" rel="noopener" title={issue.file ? `imported in ${issue.file}${issue.line ? `:${issue.line}` : ''}` : ''}>{issue.name}</a>
-                  {issue.file && <span class="muted small"> {issue.file.split('/').pop()}{issue.line ? `:${issue.line}` : ''}</span>}
-                </li>
-              ))}
-            </ul>
-          )}
-        </td>
+        {showUnlisted && (
+          <td>
+            {pkg.unlistedDependencies.length === 0 ? <span class="muted">–</span> : (
+              <ul class="knip-list">
+                {pkg.unlistedDependencies.map((issue) => (
+                  <li>
+                    <a href={issueUrl(pkg, issue)} target="_blank" rel="noopener" title={issue.file ? `imported in ${issue.file}${issue.line ? `:${issue.line}` : ''}` : ''}>{issue.name}</a>
+                    {issue.file && <span class="muted small"> {issue.file.split('/').pop()}{issue.line ? `:${issue.line}` : ''}</span>}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </td>
+        )}
         {[pkg.unusedDependencies, pkg.unusedDevDependencies, ...(showOptionalPeers ? [pkg.referencedOptionalPeerDependencies] : [])].map((issues) => (
           <td>
             {issues.length === 0 ? <span class="muted">–</span> : (

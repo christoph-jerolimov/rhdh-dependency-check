@@ -1,19 +1,38 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { parseHistory, type HistoryColumn, type HistoryRow } from '../../scripts/lib/history.ts';
+import { historyColumns, knipHistoryColumns, parseHistory, type HistoryColumn, type HistoryRow } from '../../scripts/lib/history.ts';
+
+export { historyColumns, knipHistoryColumns };
 
 export type { HistoryRow };
 
 const historyDir = path.resolve(process.cwd(), 'history');
 
-/** Reads history/<file>; null when the file does not exist yet. */
-export function loadHistory(file: string): HistoryRow[] | null {
+/** A row of any history CSV. */
+export type AnyHistoryRow = Record<string, string>;
+
+/** Reads history/<file> (e.g. "all.csv" or "knip/all.csv"); null when the file does not exist yet. */
+export function loadHistory(file: string, columns: readonly string[] = historyColumns): AnyHistoryRow[] | null {
   const target = path.join(historyDir, file);
   if (!fs.existsSync(target)) return null;
-  return parseHistory(fs.readFileSync(target, 'utf8')).filter((row) => /^\d{4}-\d{2}-\d{2}$/.test(row.date));
+  return parseHistory(fs.readFileSync(target, 'utf8'), columns).filter((row) => /^\d{4}-\d{2}-\d{2}$/.test(row.date ?? ''));
 }
 
 export type MetricKey = Exclude<HistoryColumn, 'date'>;
+
+export interface Metric {
+  key: string;
+  label: string;
+}
+
+export const knipMetrics: Metric[] = [
+  { key: 'knip_reports', label: 'knip-report.md files' },
+  { key: 'packages_with_findings', label: 'Packages with findings' },
+  { key: 'unlisted_dependencies', label: 'Unlisted dependencies' },
+  { key: 'unused_dependencies', label: 'Unused dependencies' },
+  { key: 'unused_dev_dependencies', label: 'Unused devDependencies' },
+  { key: 'referenced_optional_peer_dependencies', label: 'Referenced optional peerDependencies' },
+];
 
 export const metrics: { key: MetricKey; label: string }[] = [
   { key: 'package_json_files', label: 'package.json files' },
@@ -38,7 +57,7 @@ export const metrics: { key: MetricKey; label: string }[] = [
 ];
 
 /** Rows that have a value for `key`; columns added later are empty in older rows. */
-export function recordedRows(rows: HistoryRow[], key: MetricKey): HistoryRow[] {
+export function recordedRows(rows: AnyHistoryRow[], key: string): AnyHistoryRow[] {
   return rows.filter((row) => row[key] !== '');
 }
 
@@ -55,7 +74,7 @@ export interface ChartPoint {
 }
 
 export interface ChartModel {
-  key: MetricKey;
+  key: string;
   label: string;
   latest: number;
   deltaText: string;
@@ -88,7 +107,7 @@ function niceTicks(min: number, max: number): number[] {
 }
 
 /** `rows` must have a value for the metric; see recordedRows. */
-export function buildChart(rows: HistoryRow[], metric: { key: MetricKey; label: string }, reportDate: string): ChartModel {
+export function buildChart(rows: AnyHistoryRow[], metric: Metric, reportDate: string): ChartModel {
   const { width, height, left, right, top, bottom } = chartSize;
   const values = rows.map((r) => Number(r[metric.key]) || 0);
   const days = rows.map((r) => dayNumber(r.date));
