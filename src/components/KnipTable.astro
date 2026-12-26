@@ -1,5 +1,5 @@
 ---
-/** Unused dependencies, unused devDependencies and unlisted dependencies of the given packages, one row per package. */
+/** Unlisted dependencies, unused dependencies and unused devDependencies of the given packages, one row per package. */
 import type { KnipIssue, KnipPackage, KnipRepository } from '../lib/types';
 
 interface Props {
@@ -12,11 +12,11 @@ const blob = (file: string) => `${repo.url}/blob/${ref}/${file}`;
 const issueUrl = (pkg: KnipPackage, issue: KnipIssue) =>
   issue.file ? `${blob(`${pkg.dir}/${issue.file}`)}${issue.line ? `#L${issue.line}` : ''}` : blob(pkg.file);
 const filterName = (pkg: KnipPackage) =>
-  [pkg.name ?? pkg.dir, ...pkg.unusedDependencies.map((i) => i.name), ...pkg.unusedDevDependencies.map((i) => i.name), ...pkg.unlistedDependencies.map((i) => i.name)].join(' ').toLowerCase();
+  [pkg.name ?? pkg.dir, ...pkg.unlistedDependencies.map((i) => i.name), ...pkg.unusedDependencies.map((i) => i.name), ...pkg.unusedDevDependencies.map((i) => i.name)].join(' ').toLowerCase();
 ---
 <table class="deps knip">
   <thead>
-    <tr><th>Package / plugin</th><th>Unused dependencies</th><th>Unused devDependencies</th><th title="imported in the code, but missing from package.json">Unlisted dependencies</th></tr>
+    <tr><th>Package / plugin</th><th title="imported in the code, but missing from package.json">Unlisted dependencies</th><th>Unused dependencies</th><th>Unused devDependencies</th></tr>
   </thead>
   <tbody>
     {packages.map((pkg) => (
@@ -27,15 +27,6 @@ const filterName = (pkg: KnipPackage) =>
             {pkg.dir}{pkg.backstageRole && <span> · {pkg.backstageRole}</span>} · <a href={blob(pkg.file)} target="_blank" rel="noopener">report</a>
           </span>
         </td>
-        {[pkg.unusedDependencies, pkg.unusedDevDependencies].map((issues) => (
-          <td>
-            {issues.length === 0 ? <span class="muted">–</span> : (
-              <ul class="knip-list">
-                {issues.map((issue) => <li><a href={issueUrl(pkg, issue)} target="_blank" rel="noopener">{issue.name}</a></li>)}
-              </ul>
-            )}
-          </td>
-        ))}
         <td>
           {pkg.unlistedDependencies.length === 0 ? <span class="muted">–</span> : (
             <ul class="knip-list">
@@ -48,6 +39,15 @@ const filterName = (pkg: KnipPackage) =>
             </ul>
           )}
         </td>
+        {[pkg.unusedDependencies, pkg.unusedDevDependencies].map((issues) => (
+          <td>
+            {issues.length === 0 ? <span class="muted">–</span> : (
+              <ul class="knip-list">
+                {issues.map((issue) => <li><a href={issueUrl(pkg, issue)} target="_blank" rel="noopener">{issue.name}</a></li>)}
+              </ul>
+            )}
+          </td>
+        ))}
       </tr>
     ))}
   </tbody>

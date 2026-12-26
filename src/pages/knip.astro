@@ -29,10 +29,10 @@ const repos = (knip?.repositories ?? []).map((repo) => {
 const all = repos.flatMap((r) => r.findings);
 const reportCount = repos.reduce((sum, r) => sum + r.repo.packages.length, 0);
 ---
-<Layout title="Knip reports" description="Unused and unlisted dependencies from the knip-report.md files of the scanned repositories.">
+<Layout title="Knip reports" description="Unlisted and unused dependencies from the knip-report.md files of the scanned repositories.">
   <h1>Knip reports</h1>
   <p class="muted">
-    Unused <code>dependencies</code>, unused <code>devDependencies</code> and unlisted dependencies (imported in the code, but missing from <code>package.json</code>) as listed in the <code>knip-report.md</code> files that the
+    Unlisted dependencies (imported in the code, but missing from <code>package.json</code>), unused <code>dependencies</code> and unused <code>devDependencies</code> as listed in the <code>knip-report.md</code> files that the
     repositories keep next to their <code>package.json</code> files. The reports are written by{' '}
     <a href="https://knip.dev/" target="_blank" rel="noopener">Knip</a> in each repository; this page only reads them, so it is as current as the committed reports.
   </p>
@@ -45,14 +45,14 @@ const reportCount = repos.reduce((sum, r) => sum + r.repo.packages.length, 0);
         <span class="counts">
           <span class="badge">{reportCount} reports</span>
           <span class={`badge ${all.length ? 'outdated' : 'zero'}`}>{all.length} packages with findings</span>
+          <span class={`badge ${count(all, 'unlistedDependencies') ? 'deprecated' : 'zero'}`}>{count(all, 'unlistedDependencies')} unlisted dependencies</span>
           <span class={`badge ${count(all, 'unusedDependencies') ? 'outdated-major' : 'zero'}`}>{count(all, 'unusedDependencies')} unused dependencies</span>
           <span class={`badge ${count(all, 'unusedDevDependencies') ? 'outdated' : 'zero'}`}>{count(all, 'unusedDevDependencies')} unused devDependencies</span>
-          <span class={`badge ${count(all, 'unlistedDependencies') ? 'deprecated' : 'zero'}`}>{count(all, 'unlistedDependencies')} unlisted dependencies</span>
         </span>
       </p>
       <table class="overview">
         <thead>
-          <tr><th>Repository</th><th class="num">knip-report.md files</th><th class="num">packages with findings</th><th class="num">unused dependencies</th><th class="num">unused devDependencies</th><th class="num">unlisted dependencies</th></tr>
+          <tr><th>Repository</th><th class="num">knip-report.md files</th><th class="num">packages with findings</th><th class="num">unlisted dependencies</th><th class="num">unused dependencies</th><th class="num">unused devDependencies</th></tr>
         </thead>
         <tbody>
           {repos.map((r) => (
@@ -60,9 +60,9 @@ const reportCount = repos.reduce((sum, r) => sum + r.repo.packages.length, 0);
               <td><a href={`#${r.repo.slug}`}>{r.repo.name}</a></td>
               <td class="num">{r.repo.packages.length}</td>
               <td class="num">{r.findings.length || ''}</td>
+              <td class="num">{r.unlisted || ''}</td>
               <td class="num">{r.deps || ''}</td>
               <td class="num">{r.devDeps || ''}</td>
-              <td class="num">{r.unlisted || ''}</td>
             </tr>
           ))}
         </tbody>
@@ -77,7 +77,7 @@ const reportCount = repos.reduce((sum, r) => sum + r.repo.packages.length, 0);
             {r.repo.commit && <span>Commit <a href={`${r.repo.url}/commit/${r.repo.commit}`} target="_blank" rel="noopener"><code>{r.repo.commit.slice(0, 7)}</code></a> from {formatDate(r.repo.commitDate)} · </span>}
             {r.repo.packages.length === 0
               ? 'no knip-report.md files in this repository'
-              : `${r.repo.packages.length} knip-report.md files, ${r.findings.length} with findings · ${r.deps} unused dependencies · ${r.devDeps} unused devDependencies · ${r.unlisted} unlisted dependencies`}
+              : `${r.repo.packages.length} knip-report.md files, ${r.findings.length} with findings · ${r.unlisted} unlisted dependencies · ${r.deps} unused dependencies · ${r.devDeps} unused devDependencies`}
           </p>
 
           {r.repo.packages.length > 0 && r.findings.length === 0 && <p class="muted">No unused or unlisted dependencies reported.</p>}
@@ -88,7 +88,7 @@ const reportCount = repos.reduce((sum, r) => sum + r.repo.packages.length, 0);
             <>
               <table class="overview">
                 <thead>
-                  <tr><th>Workspace</th><th class="num">knip-report.md files</th><th class="num">packages with findings</th><th class="num">unused dependencies</th><th class="num">unused devDependencies</th><th class="num">unlisted dependencies</th></tr>
+                  <tr><th>Workspace</th><th class="num">knip-report.md files</th><th class="num">packages with findings</th><th class="num">unlisted dependencies</th><th class="num">unused dependencies</th><th class="num">unused devDependencies</th></tr>
                 </thead>
                 <tbody>
                   {r.workspaces.map((ws) => (
@@ -96,9 +96,9 @@ const reportCount = repos.reduce((sum, r) => sum + r.repo.packages.length, 0);
                       <td><a href={`#${anchorId('knip', r.repo.slug, ws.name ?? 'root')}`}>{ws.name ?? '(outside workspaces)'}</a></td>
                       <td class="num">{ws.reports}</td>
                       <td class="num">{ws.packages.length}</td>
+                      <td class="num">{count(ws.packages, 'unlistedDependencies') || ''}</td>
                       <td class="num">{count(ws.packages, 'unusedDependencies') || ''}</td>
                       <td class="num">{count(ws.packages, 'unusedDevDependencies') || ''}</td>
-                      <td class="num">{count(ws.packages, 'unlistedDependencies') || ''}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -110,9 +110,9 @@ const reportCount = repos.reduce((sum, r) => sum + r.repo.packages.length, 0);
                     <span class="path">{ws.packages.length} {ws.packages.length === 1 ? 'package' : 'packages'} with findings</span>
                     <span class="spacer"></span>
                     <span class="counts">
+                      <span class={`badge ${count(ws.packages, 'unlistedDependencies') ? 'deprecated' : 'zero'}`}>{count(ws.packages, 'unlistedDependencies')} unlisted</span>
                       <span class={`badge ${count(ws.packages, 'unusedDependencies') ? 'outdated-major' : 'zero'}`}>{count(ws.packages, 'unusedDependencies')} unused deps</span>
                       <span class={`badge ${count(ws.packages, 'unusedDevDependencies') ? 'outdated' : 'zero'}`}>{count(ws.packages, 'unusedDevDependencies')} unused devDeps</span>
-                      {count(ws.packages, 'unlistedDependencies') > 0 && <span class="badge deprecated">{count(ws.packages, 'unlistedDependencies')} unlisted</span>}
                     </span>
                   </summary>
                   <div class="body knip-body">
