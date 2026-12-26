@@ -9,6 +9,10 @@ export const cacheDir = path.join(rootDir, '.cache', 'npm');
 
 export const packagesFile = path.join(dataDir, 'packages.json');
 export const reportFile = path.join(dataDir, 'report.json');
+export const knipFile = path.join(dataDir, 'knip.json');
+
+/** Knip Markdown reports that the repositories keep next to their package.json files. */
+export const knipReportFileName = 'knip-report.md';
 
 /** Tracked CSV files with the daily numbers; committed by the deploy workflow. */
 export const historyDir = path.join(rootDir, 'history');

@@ -45,10 +45,13 @@ runs daily (and on demand) and deploys to GitHub Pages:
    `dependencies`, `devDependencies`, `peerDependencies` and
    `optionalDependencies`, and resolves exact versions from the nearest
    `yarn.lock` / `package-lock.json`. Output: `data/packages.json`.
-3. `npm run check` – looks up every unique package on the npm registry and the
+3. `npm run knip` – reads every `knip-report.md` in the cloned repositories
+   and records the unused dependencies and devDependencies they list.
+   Output: `data/knip.json`, shown on the *Knip reports* page.
+4. `npm run check` – looks up every unique package on the npm registry and the
    bulk advisory endpoint used by `npm audit`, then writes `data/report.json`.
-4. `npm run build` – renders the Astro site into `dist/`.
-5. `npm run history` – records the day's numbers in `history/` (see below) and
+5. `npm run build` – renders the Astro site into `dist/`.
+6. `npm run history` – records the day's numbers in `history/` (see below) and
    the workflow commits the CSV files to `main` when they changed.
 
 ### History
@@ -94,7 +97,7 @@ build step.
 
 ```sh
 npm ci
-npm run report   # clone + collect + check (a full run takes a few minutes)
+npm run report   # clone + collect + knip + check (a full run takes a few minutes)
 npm run dev      # http://localhost:4321/rhdh-dependency-check/
 npm run build    # static site in dist/
 ```

@@ -1,0 +1,125 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Controls from '../components/Controls.astro';
+import KnipTable from '../components/KnipTable.astro';
+import { loadKnip } from '../lib/data';
+import { anchorId, formatDate } from '../lib/format';
+import type { KnipPackage } from '../lib/types';
+
+const knip = loadKnip();
+const count = (packages: KnipPackage[], key: 'unusedDependencies' | 'unusedDevDependencies') => packages.reduce((sum, p) => sum + p[key].length, 0);
+const hasFindings = (p: KnipPackage) => p.unusedDependencies.length + p.unusedDevDependencies.length > 0;
+
+const repos = (knip?.repositories ?? []).map((repo) => {
+  const findings = repo.packages.filter(hasFindings);
+  const groups = new Map<string | null, { name: string | null; reports: number; packages: KnipPackage[] }>();
+  if (repo.workspaceDir) {
+    for (const pkg of repo.packages) {
+      let group = groups.get(pkg.workspace);
+      if (!group) groups.set(pkg.workspace, (group = { name: pkg.workspace, reports: 0, packages: [] }));
+      group.reports++;
+      if (hasFindings(pkg)) group.packages.push(pkg);
+    }
+  }
+  const workspaces = [...groups.values()]
+    .filter((g) => g.packages.length > 0)
+    .sort((a, b) => (a.name === null ? 1 : b.name === null ? -1 : a.name.localeCompare(b.name)));
+  return { repo, findings, workspaces, deps: count(findings, 'unusedDependencies'), devDeps: count(findings, 'unusedDevDependencies') };
+});
+const all = repos.flatMap((r) => r.findings);
+const reportCount = repos.reduce((sum, r) => sum + r.repo.packages.length, 0);
+---
+<Layout title="Knip reports" description="Unused dependencies and devDependencies from the knip-report.md files of the scanned repositories.">
+  <h1>Knip reports</h1>
+  <p class="muted">
+    Unused <code>dependencies</code> and <code>devDependencies</code> as listed in the <code>knip-report.md</code> files that the
+    repositories keep next to their <code>package.json</code> files. The reports are written by{' '}
+    <a href="https://knip.dev/" target="_blank" rel="noopener">Knip</a> in each repository; this page only reads them, so it is as current as the committed reports.
+  </p>
+
+  {!knip && <p><strong>No knip data yet.</strong> Run <code>npm run knip</code> after cloning the repositories, then rebuild the site.</p>}
+
+  {knip && (
+    <>
+      <p>
+        <span class="counts">
+          <span class="badge">{reportCount} reports</span>
+          <span class={`badge ${all.length ? 'outdated' : 'zero'}`}>{all.length} packages with findings</span>
+          <span class={`badge ${count(all, 'unusedDependencies') ? 'outdated-major' : 'zero'}`}>{count(all, 'unusedDependencies')} unused dependencies</span>
+          <span class={`badge ${count(all, 'unusedDevDependencies') ? 'outdated' : 'zero'}`}>{count(all, 'unusedDevDependencies')} unused devDependencies</span>
+        </span>
+      </p>
+      <table class="overview">
+        <thead>
+          <tr><th>Repository</th><th class="num">knip-report.md files</th><th class="num">packages with findings</th><th class="num">unused dependencies</th><th class="num">unused devDependencies</th></tr>
+        </thead>
+        <tbody>
+          {repos.map((r) => (
+            <tr>
+              <td><a href={`#${r.repo.slug}`}>{r.repo.name}</a></td>
+              <td class="num">{r.repo.packages.length}</td>
+              <td class="num">{r.findings.length || ''}</td>
+              <td class="num">{r.deps || ''}</td>
+              <td class="num">{r.devDeps || ''}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      <Controls showProblemsOnly={false} filterPlaceholder="Filter by package or dependency name…" />
+
+      {repos.map((r) => (
+        <>
+          <h2 id={r.repo.slug}><a href={r.repo.url} target="_blank" rel="noopener">{r.repo.name}</a></h2>
+          <p class="small muted">
+            {r.repo.commit && <span>Commit <a href={`${r.repo.url}/commit/${r.repo.commit}`} target="_blank" rel="noopener"><code>{r.repo.commit.slice(0, 7)}</code></a> from {formatDate(r.repo.commitDate)} · </span>}
+            {r.repo.packages.length === 0
+              ? 'no knip-report.md files in this repository'
+              : `${r.repo.packages.length} knip-report.md files, ${r.findings.length} with unused dependencies or devDependencies · ${r.deps} unused dependencies · ${r.devDeps} unused devDependencies`}
+          </p>
+
+          {r.repo.packages.length > 0 && r.findings.length === 0 && <p class="muted">No unused dependencies reported.</p>}
+
+          {r.findings.length > 0 && !r.repo.workspaceDir && <KnipTable repo={r.repo} packages={r.findings} />}
+
+          {r.workspaces.length > 0 && (
+            <>
+              <table class="overview">
+                <thead>
+                  <tr><th>Workspace</th><th class="num">knip-report.md files</th><th class="num">packages with findings</th><th class="num">unused dependencies</th><th class="num">unused devDependencies</th></tr>
+                </thead>
+                <tbody>
+                  {r.workspaces.map((ws) => (
+                    <tr>
+                      <td><a href={`#${anchorId('knip', r.repo.slug, ws.name ?? 'root')}`}>{ws.name ?? '(outside workspaces)'}</a></td>
+                      <td class="num">{ws.reports}</td>
+                      <td class="num">{ws.packages.length}</td>
+                      <td class="num">{count(ws.packages, 'unusedDependencies') || ''}</td>
+                      <td class="num">{count(ws.packages, 'unusedDevDependencies') || ''}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {r.workspaces.map((ws) => (
+                <details class="workspace" id={anchorId('knip', r.repo.slug, ws.name ?? 'root')} open>
+                  <summary>
+                    <span class="title">{ws.name ?? '(outside workspaces)'}</span>
+                    <span class="path">{ws.packages.length} {ws.packages.length === 1 ? 'package' : 'packages'} with findings</span>
+                    <span class="spacer"></span>
+                    <span class="counts">
+                      <span class={`badge ${count(ws.packages, 'unusedDependencies') ? 'outdated-major' : 'zero'}`}>{count(ws.packages, 'unusedDependencies')} unused deps</span>
+                      <span class={`badge ${count(ws.packages, 'unusedDevDependencies') ? 'outdated' : 'zero'}`}>{count(ws.packages, 'unusedDevDependencies')} unused devDeps</span>
+                    </span>
+                  </summary>
+                  <div class="body knip-body">
+                    <KnipTable repo={r.repo} packages={ws.packages} />
+                  </div>
+                </details>
+              ))}
+            </>
+          )}
+        </>
+      ))}
+    </>
+  )}
+</Layout>

@@ -2,11 +2,22 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { emptySummary } from '../../scripts/lib/analyze.ts';
 import { highestSeverity, severities, sortAdvisories } from '../../scripts/lib/tiers.ts';
-import type { Advisory, Dependency, PackageJson, Report, Repository, Severity, StaleYears, Summary, Workspace } from './types';
+import type { Advisory, Dependency, KnipFile, PackageJson, Report, Repository, Severity, StaleYears, Summary, Workspace } from './types';
 
 export { emptySummary };
 
 const reportFile = path.resolve(process.cwd(), 'data', 'report.json');
+
+const knipFile = path.resolve(process.cwd(), 'data', 'knip.json');
+
+/** Loads data/knip.json; returns null when it does not exist. */
+export function loadKnip(): KnipFile | null {
+  if (!fs.existsSync(knipFile)) {
+    console.warn(`[data] ${knipFile} not found – the knip page stays empty. Run "npm run knip" first.`);
+    return null;
+  }
+  return JSON.parse(fs.readFileSync(knipFile, 'utf8')) as KnipFile;
+}
 
 let cached: Report | null | undefined;
 

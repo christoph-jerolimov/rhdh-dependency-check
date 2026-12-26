@@ -192,3 +192,40 @@ export interface RegistryPackage {
   repository?: string | null;
   versions?: Record<string, { time: string | null; deprecated?: string }>;
 }
+
+/** One row of a knip-report.md table. */
+export interface KnipIssue {
+  name: string;
+  /** File the issue points at, relative to the report's directory (usually package.json). */
+  file: string | null;
+  line: number | null;
+  severity: string | null;
+}
+
+/** A knip-report.md file and the package it sits in (output of knip). */
+export interface KnipPackage {
+  /** Path of the knip-report.md, relative to the repository root. */
+  file: string;
+  dir: string;
+  /** `name` of the package.json next to the report. */
+  name: string | null;
+  backstageRole: string | null;
+  packageJson: string | null;
+  workspace: string | null;
+  unusedDependencies: KnipIssue[];
+  unusedDevDependencies: KnipIssue[];
+}
+
+export interface KnipRepository extends GitInfo {
+  slug: string;
+  name: string;
+  url: string;
+  workspaceDir: string | null;
+  /** Every knip-report.md found, including those without unused dependencies. */
+  packages: KnipPackage[];
+}
+
+export interface KnipFile {
+  generatedAt: string;
+  repositories: KnipRepository[];
+}

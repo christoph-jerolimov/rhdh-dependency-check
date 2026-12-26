@@ -73,6 +73,9 @@ jobs:
       - name: Collect package.json files
         run: npm run collect
 
+      - name: Collect knip reports
+        run: npm run knip
+
       - name: Check dependencies against the npm registry
         run: npm run check
 

@@ -45,7 +45,7 @@ const { filterPlaceholder = 'Filter dependencies by name…', showExpand = true,
       if (query && visible) pkg.open = true;
     });
     document.querySelectorAll<HTMLDetailsElement>('details.workspace').forEach((ws) => {
-      const visible = ws.querySelector('details.pkg:not(.filtered-out)') !== null;
+      const visible = ws.querySelector('details.pkg:not(.filtered-out), tr[data-name]:not(.filtered-out)') !== null;
       ws.classList.toggle('filtered-out', Boolean(query) && !visible);
       if (query && visible) ws.open = true;
     });

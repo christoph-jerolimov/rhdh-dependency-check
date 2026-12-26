@@ -240,3 +240,10 @@ details.usages { border: 0; margin: 0; background: none; }
 details.usages > summary { padding: 0; gap: 0.3rem; }
 details.usages ul { margin: 0.3rem 0 0; padding-left: 1.2rem; font-size: 0.82rem; }
 details.usages li { margin: 0.1rem 0; }
+
+/* knip reports page ---------------------------------------------------------- */
+.knip td { width: 33%; }
+.knip td.name { white-space: normal; }
+.knip td.name .detail { display: block; color: var(--fg-muted); font-size: 0.82rem; }
+.knip-list { margin: 0; padding: 0; list-style: none; }
+details.workspace > .knip-body { background: var(--bg); padding: 0; border-top: 1px solid var(--border); border-radius: 0 0 8px 8px; }

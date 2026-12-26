@@ -29,6 +29,7 @@ const report = loadReport();
           <a href={href('/vulnerabilities/')}>Vulnerabilities</a>
           <a href={href('/stale/')}>Stale</a>
           <a href={href('/packages/')}>All packages</a>
+          <a href={href('/knip/')}>Knip reports</a>
         </nav>
         <span class="spacer" style="flex:1"></span>
         {report && <span class="muted small">generated {report.generatedAt.replace('T', ' ').slice(0, 16)} UTC</span>}

@@ -3,13 +3,13 @@
  * dependencies (including the version resolved by the nearest lockfile).
  * Output: data/packages.json
  */
-import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { dataDir, dependencyFields, ignoredDirectories, packagesFile, pluginRoles, repositories, reposDir } from './config.ts';
+import { gitInfo } from './lib/git.ts';
 import { findLockfile } from './lib/lockfiles.ts';
 import { parseSpec } from './lib/spec.ts';
-import type { CollectedDependency, CollectedPackage, GitInfo, PackagesFile } from './lib/types.ts';
+import type { CollectedDependency, CollectedPackage, PackagesFile } from './lib/types.ts';
 
 function* walk(dir: string): Generator<string> {
   const entries = fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name));
@@ -21,19 +21,6 @@ function* walk(dir: string): Generator<string> {
     } else if (entry.isFile() && entry.name === 'package.json') {
       yield full;
     }
-  }
-}
-
-function gitInfo(dir: string): GitInfo {
-  const run = (args: string[]) => execFileSync('git', args, { cwd: dir, encoding: 'utf8' }).trim();
-  try {
-    return {
-      commit: run(['rev-parse', 'HEAD']),
-      commitDate: run(['log', '-1', '--format=%cI']),
-      branch: run(['rev-parse', '--abbrev-ref', 'HEAD']),
-    };
-  } catch {
-    return {};
   }
 }
 
