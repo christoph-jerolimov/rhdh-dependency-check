@@ -4,6 +4,8 @@ import Counts from '../../components/Counts.astro';
 import HistoryCharts from '../../components/HistoryCharts.astro';
 
 import Controls from '../../components/Controls.astro';
+import SummaryCells from '../../components/SummaryCells.astro';
+import SummaryHead from '../../components/SummaryHead.astro';
 import PackageSection from '../../components/PackageSection.astro';
 import { groupByWorkspace, issueCount, loadReport } from '../../lib/data';
 import { anchorId, formatDate } from '../../lib/format';
@@ -43,20 +45,14 @@ const reportDate = loadReport()?.generatedAt.slice(0, 10) ?? new Date().toISOStr
       <h2>Workspaces</h2>
       <table class="overview">
         <thead>
-          <tr><th>Workspace</th><th class="num">package.json</th><th class="num">deps</th><th class="num">security</th><th class="num">deprecated</th><th class="num">major</th><th class="num">outdated</th><th class="num">stale</th><th class="num">unknown</th></tr>
+          <tr><th>Workspace</th><th class="num">package.json</th><SummaryHead /></tr>
         </thead>
         <tbody>
           {workspaces.map((ws) => (
             <tr class="overview-row" data-issues={issueCount(ws.summary)}>
               <td><a href={`#${anchorId('ws', ws.name ?? 'root')}`}>{ws.name ?? '(outside workspaces)'}</a></td>
               <td class="num">{ws.packages.length}</td>
-              <td class="num">{ws.summary.dependencies}</td>
-              <td class="num">{ws.summary.vulnerable || ''}</td>
-              <td class="num">{ws.summary.deprecated || ''}</td>
-              <td class="num">{ws.summary.outdatedMajor || ''}</td>
-              <td class="num">{ws.summary.outdated || ''}</td>
-              <td class="num">{ws.summary.stale || ''}</td>
-              <td class="num">{ws.summary.unknown || ''}</td>
+              <SummaryCells summary={ws.summary} />
             </tr>
           ))}
         </tbody>
@@ -82,20 +78,14 @@ const reportDate = loadReport()?.generatedAt.slice(0, 10) ?? new Date().toISOStr
       <h2>package.json files</h2>
       <table class="overview">
         <thead>
-          <tr><th>Package</th><th>File</th><th class="num">deps</th><th class="num">security</th><th class="num">deprecated</th><th class="num">major</th><th class="num">outdated</th><th class="num">stale</th><th class="num">unknown</th></tr>
+          <tr><th>Package</th><th>File</th><SummaryHead /></tr>
         </thead>
         <tbody>
           {repo.packages.map((pkg) => (
             <tr class="overview-row" data-issues={issueCount(pkg.summary)}>
               <td><a href={`#${anchorId('pkg', pkg.file)}`}>{pkg.name ?? '(unnamed)'}</a></td>
               <td class="muted small">{pkg.file}</td>
-              <td class="num">{pkg.summary.dependencies}</td>
-              <td class="num">{pkg.summary.vulnerable || ''}</td>
-              <td class="num">{pkg.summary.deprecated || ''}</td>
-              <td class="num">{pkg.summary.outdatedMajor || ''}</td>
-              <td class="num">{pkg.summary.outdated || ''}</td>
-              <td class="num">{pkg.summary.stale || ''}</td>
-              <td class="num">{pkg.summary.unknown || ''}</td>
+              <SummaryCells summary={pkg.summary} />
             </tr>
           ))}
         </tbody>

@@ -1,0 +1,86 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Controls from '../components/Controls.astro';
+import { severities, severityOf } from '../../scripts/lib/tiers.ts';
+import { loadReport, vulnerablePackages } from '../lib/data';
+import { anchorId, href, severityTitles, typeLabels } from '../lib/format';
+
+const report = loadReport();
+const packages = report ? vulnerablePackages(report) : [];
+const usageCount = packages.reduce((sum, p) => sum + p.usages.length, 0);
+const groups = severities.map((severity) => ({ severity, packages: packages.filter((p) => p.severity === severity) }));
+---
+<Layout title="Vulnerabilities" description="Every dependency with a known security advisory, ordered by severity.">
+  <h1>Vulnerabilities</h1>
+  <p class="muted">
+    {packages.length} npm packages with a security advisory that covers a resolved version in use, in {usageCount} dependency
+    entries. Ordered by severity (the highest among a package's advisories), then by CVSS score and number of affected entries.
+  </p>
+
+  {!report && <p><strong>No report data yet.</strong> Run <code>npm run report</code>, then rebuild the site.</p>}
+  {report && packages.length === 0 && <p>No known vulnerabilities in the resolved versions.</p>}
+
+  {packages.length > 0 && (
+    <>
+      <p class="sevnav">
+        {groups.map((g) =>
+          g.packages.length ? (
+            <a class={`badge sev-${g.severity}`} href={`#${g.severity}`} title={severityTitles[g.severity]}>{g.packages.length} {g.severity}</a>
+          ) : (
+            <span class="badge zero" title={severityTitles[g.severity]}>0 {g.severity}</span>
+          ),
+        )}
+      </p>
+      <Controls showExpand={false} showProblemsOnly={false} filterPlaceholder="Filter packages by name…" />
+
+      {groups.filter((g) => g.packages.length > 0).map((g) => (
+        <>
+          <h2 id={g.severity}>
+            <span class={`badge sev-${g.severity}`}>{g.severity}</span>{' '}
+            {g.packages.length} {g.packages.length === 1 ? 'package' : 'packages'}
+            <span class="muted small"> · {g.packages.reduce((sum, p) => sum + p.usages.length, 0)} dependency entries</span>
+          </h2>
+          <table class="deps vulns">
+            <thead>
+              <tr><th>Package</th><th>Advisories</th><th class="num">CVSS</th><th>Affected versions in use</th><th>Latest</th><th>Used in</th></tr>
+            </thead>
+            <tbody>
+              {g.packages.map((p) => (
+                <tr data-level="vulnerable" data-severity={p.severity} data-name={p.name.toLowerCase()}>
+                  <td class="name"><a href={`https://www.npmjs.com/package/${p.name}`} target="_blank" rel="noopener">{p.name}</a></td>
+                  <td class="status">
+                    {p.advisories.map((a) => (
+                      <span class="advisory">
+                        <span class={`sev ${severityOf(a)}`}>{severityOf(a)}</span>{' '}
+                        <a href={a.url} target="_blank" rel="noopener">{a.title}</a>
+                        <span class="muted"> ({a.vulnerableVersions})</span>
+                      </span>
+                    ))}
+                  </td>
+                  <td class="num">{p.maxCvss !== null ? p.maxCvss.toFixed(1) : <span class="muted">–</span>}</td>
+                  <td class="small mono">{p.versions.join(', ')}</td>
+                  <td>{p.latest ? <code>{p.latest}</code> : <span class="muted">–</span>}</td>
+                  <td class="usage">
+                    <details class="usages">
+                      <summary>
+                        {p.usages.length} {p.usages.length === 1 ? 'entry' : 'entries'} in {p.repositories.join(', ')}
+                      </summary>
+                      <ul>
+                        {p.usages.map((u) => (
+                          <li>
+                            <a href={`${href(`/repos/${u.repo.slug}/`)}#${anchorId('pkg', u.pkg.file)}`}>{u.pkg.name ?? u.pkg.file}</a>
+                            <span class="muted"> {u.repo.slug}/{u.pkg.file} · {typeLabels[u.dep.type] ?? u.dep.type} · <code>{u.dep.resolved}</code></span>
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      ))}
+    </>
+  )}
+</Layout>

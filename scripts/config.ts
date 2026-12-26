@@ -89,7 +89,10 @@ export const pluginRoles: ReadonlySet<string> = new Set([
   'backend-plugin-module',
 ]);
 
-/** A "latest" release older than this is flagged as stale. */
+/**
+ * A "latest" release older than this is flagged as stale. The stale tiers
+ * (over 1, 2, 3 and 5 years, see lib/tiers.ts) are multiples of it.
+ */
 export const staleAfterDays = 365;
 
 /** How long npm registry answers are reused from the cache. */

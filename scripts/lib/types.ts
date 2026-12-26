@@ -6,6 +6,10 @@
 export type DependencyType = 'prod' | 'dev' | 'peer' | 'optional';
 export type DependencyKind = 'npm' | 'alias' | 'local' | 'git';
 export type Level = 'vulnerable' | 'deprecated' | 'outdated-major' | 'outdated' | 'stale' | 'ok' | 'local' | 'unknown';
+/** Advisory severity as shown on the site; npm's "moderate" is "medium". */
+export type Severity = 'critical' | 'high' | 'medium' | 'low';
+/** Stale tier: the latest release is older than this many years. */
+export type StaleYears = 1 | 2 | 3 | 5;
 export type ResolvedSource = 'lockfile' | 'range' | 'tag';
 
 export interface RepositoryConfig {
@@ -87,8 +91,10 @@ export interface DependencyFlags {
   unknown?: { reason: string };
   deprecated?: { message: string; resolvedDeprecated: boolean; latestDeprecated: boolean };
   outdated?: { diff: string; rangeAllowsLatest: boolean; behindDays: number | null };
-  stale?: { days: number };
+  stale?: { days: number; years: StaleYears };
   vulnerable?: Advisory[];
+  /** Highest severity among `vulnerable`. */
+  severity?: Severity;
 }
 
 /** A dependency with its analysis (output of check). */
@@ -105,11 +111,23 @@ export interface Dependency extends CollectedDependency {
 
 export interface Summary {
   dependencies: number;
+  /** Dependencies with at least one advisory; the sum of the four severity counts. */
   vulnerable: number;
+  /** By highest advisory severity; each dependency is counted once. */
+  vulnerableCritical: number;
+  vulnerableHigh: number;
+  vulnerableMedium: number;
+  vulnerableLow: number;
   deprecated: number;
   outdated: number;
   outdatedMajor: number;
+  /** Stale dependencies; the sum of the four tier counts. */
   stale: number;
+  /** By age of the latest release (over 1, 2, 3 or 5 years); each dependency is counted once. */
+  stale1y: number;
+  stale2y: number;
+  stale3y: number;
+  stale5y: number;
   ok: number;
   local: number;
   unknown: number;

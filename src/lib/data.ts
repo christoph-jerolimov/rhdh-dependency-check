@@ -1,6 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import type { PackageJson, Report, Summary, Workspace } from './types';
+import { emptySummary } from '../../scripts/lib/analyze.ts';
+import { highestSeverity, severities, sortAdvisories } from '../../scripts/lib/tiers.ts';
+import type { Advisory, Dependency, PackageJson, Report, Repository, Severity, Summary, Workspace } from './types';
+
+export { emptySummary };
 
 const reportFile = path.resolve(process.cwd(), 'data', 'report.json');
 
@@ -16,10 +20,6 @@ export function loadReport(): Report | null {
   }
   cached = JSON.parse(fs.readFileSync(reportFile, 'utf8')) as Report;
   return cached;
-}
-
-export function emptySummary(): Summary {
-  return { dependencies: 0, vulnerable: 0, deprecated: 0, outdated: 0, outdatedMajor: 0, stale: 0, ok: 0, local: 0, unknown: 0 };
 }
 
 export function addSummary(target: Summary, source: Summary): Summary {
@@ -50,4 +50,63 @@ export function groupByWorkspace(packages: PackageJson[]): Workspace[] {
     if (b.name === null) return -1;
     return a.name.localeCompare(b.name);
   });
+}
+
+export interface VulnerableUsage {
+  repo: Repository;
+  pkg: PackageJson;
+  dep: Dependency;
+}
+
+/** An npm package with at least one usage whose resolved version is covered by an advisory. */
+export interface VulnerablePackage {
+  name: string;
+  /** Highest severity among the advisories that match a version in use. */
+  severity: Severity;
+  maxCvss: number | null;
+  /** Unique advisories matching a version in use, highest severity first. */
+  advisories: Advisory[];
+  /** Affected resolved versions in use. */
+  versions: string[];
+  latest: string | null;
+  usages: VulnerableUsage[];
+  repositories: string[];
+}
+
+/** All packages with advisories, ordered by severity, then CVSS score, then number of affected usages. */
+export function vulnerablePackages(report: Report): VulnerablePackage[] {
+  const byName = new Map<string, { advisories: Map<number, Advisory>; versions: Set<string>; usages: VulnerableUsage[] }>();
+  for (const repo of report.repositories) {
+    for (const pkg of repo.packages) {
+      for (const dep of pkg.dependencies) {
+        if (!dep.flags.vulnerable?.length) continue;
+        let entry = byName.get(dep.packageName);
+        if (!entry) byName.set(dep.packageName, (entry = { advisories: new Map(), versions: new Set(), usages: [] }));
+        for (const advisory of dep.flags.vulnerable) entry.advisories.set(advisory.id, advisory);
+        if (dep.resolved) entry.versions.add(dep.resolved);
+        entry.usages.push({ repo, pkg, dep });
+      }
+    }
+  }
+  const result: VulnerablePackage[] = [...byName].map(([name, entry]) => {
+    const advisories = sortAdvisories([...entry.advisories.values()]);
+    const scores = advisories.map((a) => a.cvssScore).filter((s): s is number => typeof s === 'number' && s > 0);
+    return {
+      name,
+      severity: highestSeverity(advisories) ?? 'low',
+      maxCvss: scores.length ? Math.max(...scores) : null,
+      advisories,
+      versions: [...entry.versions].sort((a, b) => a.localeCompare(b, 'en', { numeric: true })),
+      latest: report.packages[name]?.latest ?? null,
+      usages: entry.usages,
+      repositories: [...new Set(entry.usages.map((u) => u.repo.slug))],
+    };
+  });
+  return result.sort(
+    (a, b) =>
+      severities.indexOf(a.severity) - severities.indexOf(b.severity) ||
+      (b.maxCvss ?? 0) - (a.maxCvss ?? 0) ||
+      b.usages.length - a.usages.length ||
+      a.name.localeCompare(b.name),
+  );
 }

@@ -20,6 +20,16 @@ export const historyColumns = [
   'stale',
   'unknown',
   'ok',
+  // Splits of `vulnerable` (by highest advisory severity) and of `stale` (by
+  // age of the latest release). Appended later, so older rows leave them empty.
+  'vulnerable_critical',
+  'vulnerable_high',
+  'vulnerable_medium',
+  'vulnerable_low',
+  'stale_1y',
+  'stale_2y',
+  'stale_3y',
+  'stale_5y',
 ] as const;
 
 export type HistoryColumn = (typeof historyColumns)[number];
@@ -50,6 +60,14 @@ export function historyRow(date: string, counts: HistoryCounts): HistoryRow {
     stale: s.stale,
     unknown: s.unknown,
     ok: s.ok,
+    vulnerable_critical: s.vulnerableCritical,
+    vulnerable_high: s.vulnerableHigh,
+    vulnerable_medium: s.vulnerableMedium,
+    vulnerable_low: s.vulnerableLow,
+    stale_1y: s.stale1y,
+    stale_2y: s.stale2y,
+    stale_3y: s.stale3y,
+    stale_5y: s.stale5y,
   };
   return Object.fromEntries(historyColumns.map((c) => [c, String(values[c])])) as HistoryRow;
 }

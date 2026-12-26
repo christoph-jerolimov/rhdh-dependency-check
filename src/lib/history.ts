@@ -21,13 +21,26 @@ export const metrics: { key: MetricKey; label: string }[] = [
   { key: 'workspaces', label: 'Workspaces' },
   { key: 'dependencies', label: 'Dependencies' },
   { key: 'vulnerable', label: 'Security advisories' },
+  { key: 'vulnerable_critical', label: 'Security: critical' },
+  { key: 'vulnerable_high', label: 'Security: high' },
+  { key: 'vulnerable_medium', label: 'Security: medium' },
+  { key: 'vulnerable_low', label: 'Security: low' },
   { key: 'deprecated', label: 'Deprecated' },
   { key: 'major', label: 'Major updates' },
   { key: 'outdated', label: 'Outdated' },
   { key: 'stale', label: 'Stale' },
+  { key: 'stale_1y', label: 'Stale: over 1 year' },
+  { key: 'stale_2y', label: 'Stale: over 2 years' },
+  { key: 'stale_3y', label: 'Stale: over 3 years' },
+  { key: 'stale_5y', label: 'Stale: over 5 years' },
   { key: 'unknown', label: 'Unknown' },
   { key: 'ok', label: 'Up to date' },
 ];
+
+/** Rows that have a value for `key`; columns added later are empty in older rows. */
+export function recordedRows(rows: HistoryRow[], key: MetricKey): HistoryRow[] {
+  return rows.filter((row) => row[key] !== '');
+}
 
 // SVG geometry, in viewBox units.
 export const chartSize = { width: 320, height: 132, left: 46, right: 14, top: 12, bottom: 24 };
@@ -74,6 +87,7 @@ function niceTicks(min: number, max: number): number[] {
   return ticks;
 }
 
+/** `rows` must have a value for the metric; see recordedRows. */
 export function buildChart(rows: HistoryRow[], metric: { key: MetricKey; label: string }, reportDate: string): ChartModel {
   const { width, height, left, right, top, bottom } = chartSize;
   const values = rows.map((r) => Number(r[metric.key]) || 0);

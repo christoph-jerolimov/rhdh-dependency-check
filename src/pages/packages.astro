@@ -2,7 +2,8 @@
 import Layout from '../layouts/Layout.astro';
 import Controls from '../components/Controls.astro';
 import { loadReport } from '../lib/data';
-import { formatAge, formatDate, href } from '../lib/format';
+import { severityOf, sortAdvisories, staleYears } from '../../scripts/lib/tiers.ts';
+import { formatAge, formatDate, href, staleTitle } from '../lib/format';
 
 const report = loadReport();
 const staleAfterDays = report?.staleAfterDays ?? 365;
@@ -37,14 +38,14 @@ function level(p: (typeof packages)[number]) {
           <td class="small">{p.repositories.map((slug) => <a href={href(`/repos/${slug}/`)} style="margin-right:0.4rem">{slug}</a>)}</td>
           <td class="small mono">{p.resolvedVersions.join(', ')}</td>
           <td class="status">
-            {p.advisories.map((a) => (
-              <span class="advisory"><span class={`sev ${a.severity}`}>{a.severity}</span> <a href={a.url} target="_blank" rel="noopener">{a.title}</a> <span class="muted">({a.vulnerableVersions})</span></span>
+            {sortAdvisories(p.advisories).map((a) => (
+              <span class="advisory"><span class={`sev ${severityOf(a)}`}>{severityOf(a)}</span> <a href={a.url} target="_blank" rel="noopener">{a.title}</a> <span class="muted">({a.vulnerableVersions})</span></span>
             ))}
             {p.deprecated && <span class="detail" title={p.deprecated}>Deprecated: {p.deprecated.length > 160 ? `${p.deprecated.slice(0, 160)}…` : p.deprecated}</span>}
             {p.notFound && <span class="detail">not found on the npm registry</span>}
             {p.error && <span class="detail">lookup failed: {p.error}</span>}
             {level(p) === 'stale' && (
-              <span class="badge stale" title={`${p.staleUsages} of ${p.usageCount} usages are on the latest version`}>no release for {formatAge(p.latestAgeDays).replace(' ago', '')}</span>
+              <span class={`badge stale-${staleYears(p.latestAgeDays, staleAfterDays) ?? 1}y`} title={`${staleTitle(staleYears(p.latestAgeDays, staleAfterDays) ?? 1)}; ${p.staleUsages} of ${p.usageCount} usages are on the latest version`}>no release for {formatAge(p.latestAgeDays).replace(' ago', '')}</span>
             )}
             {level(p) === 'ok' && <span class="badge ok">active</span>}
             {level(p) === 'ok' && p.latestAgeDays !== null && p.latestAgeDays > staleAfterDays && (

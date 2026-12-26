@@ -27,7 +27,7 @@ const vulnerablePackages = packages.filter((p) => p.advisories.length).length;
       <h2>All repositories</h2>
       <p><Counts summary={report.summary} /></p>
       <p class="muted small">
-        {packages.length} unique npm packages: {vulnerablePackages} with advisories, {deprecatedPackages} deprecated, {stalePackages} stale (used at their latest version, which is over a year old).
+        {packages.length} unique npm packages: <a href={href('/vulnerabilities/')}>{vulnerablePackages} with advisories</a>, {deprecatedPackages} deprecated, {stalePackages} stale (used at their latest version, which is over a year old).{' '}
         <a href={href('/packages/')}>Browse all packages</a>.
       </p>
 
@@ -54,11 +54,17 @@ const vulnerablePackages = packages.filter((p) => p.advisories.length).length;
 
       <h2>How to read the status</h2>
       <div class="legend">
-        <span><span class="badge vulnerable">security</span> an npm security advisory covers the resolved version</span>
+        <span>
+          <span class="badge sev-critical">critical</span><span class="badge sev-high">high</span><span class="badge sev-medium">medium</span><span class="badge sev-low">low</span>
+          an npm security advisory covers the resolved version; counted once, by its highest severity; see <a href={href('/vulnerabilities/')}>all vulnerabilities</a>
+        </span>
         <span><span class="badge deprecated">deprecated</span> the resolved or the latest version is deprecated on npm</span>
         <span><span class="badge outdated-major">major update</span> a newer major version is published</span>
         <span><span class="badge outdated">outdated</span> a newer minor or patch version is published</span>
-        <span><span class="badge stale">stale</span> the resolved version is the latest, but it was released more than {report.staleAfterDays} days ago</span>
+        <span>
+          <span class="badge stale-1y">stale &gt;1y</span><span class="badge stale-2y">stale &gt;2y</span><span class="badge stale-3y">stale &gt;3y</span><span class="badge stale-5y">stale &gt;5y</span>
+          the resolved version is the latest, but it was released more than 1, 2, 3 or 5 years ago; counted once, in the oldest tier that applies
+        </span>
         <span><span class="badge ok">up to date</span> the resolved version is the latest</span>
         <span><span class="badge local">local</span> workspace, link or git dependency, not checked</span>
         <span><span class="badge unknown">unknown</span> not found on npm or lookup failed</span>

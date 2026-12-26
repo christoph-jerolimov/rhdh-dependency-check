@@ -1,0 +1,12 @@
+---
+/** Header cells for the count columns of the overview tables; pairs with SummaryCells. */
+import { severities, staleTiers } from '../../scripts/lib/tiers.ts';
+import { severityTitles, staleTitle } from '../lib/format';
+---
+<th class="num">deps</th>
+{severities.map((severity) => <th class="num" title={severityTitles[severity]}>{severity}</th>)}
+<th class="num">deprecated</th>
+<th class="num">major</th>
+<th class="num">outdated</th>
+{[...staleTiers].reverse().map((years) => <th class="num" title={staleTitle(years)}>stale &gt;{years}y</th>)}
+<th class="num">unknown</th>

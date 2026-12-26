@@ -1,4 +1,6 @@
 ---
+import { severities, severitySummaryKeys, staleSummaryKeys, staleTiers } from '../../scripts/lib/tiers.ts';
+import { severityTitles, staleLabel, staleTitle } from '../lib/format';
 import type { Summary } from '../lib/types';
 
 interface Props {
@@ -6,19 +8,29 @@ interface Props {
   showTotal?: boolean;
 }
 const { summary, showTotal = true } = Astro.props;
-const items: [keyof Summary, string, string][] = [
-  ['vulnerable', 'vulnerable', 'security advisories'],
-  ['deprecated', 'deprecated', 'deprecated'],
-  ['outdatedMajor', 'outdated-major', 'major update available'],
-  ['outdated', 'outdated', 'outdated (any update available)'],
-  ['stale', 'stale', 'latest release older than a year'],
-  ['unknown', 'unknown', 'could not be checked'],
+const items: [keyof Summary, string, string, string][] = [
+  ['deprecated', 'deprecated', 'deprecated', 'deprecated'],
+  ['outdatedMajor', 'outdated-major', 'major', 'major update available'],
+  ['outdated', 'outdated', 'outdated', 'outdated (any update available)'],
 ];
+// Split badges only show the severities / stale tiers that occur; every
+// dependency is counted in exactly one of them.
+const bySeverity = severities.map((severity) => ({ severity, count: summary[severitySummaryKeys[severity]] })).filter((s) => s.count > 0);
+const byStaleTier = [...staleTiers].reverse().map((years) => ({ years, count: summary[staleSummaryKeys[years]] })).filter((s) => s.count > 0);
 ---
 <span class="counts">
   {showTotal && <span class="badge" title="dependency entries">{summary.dependencies} deps</span>}
-  {items.map(([key, cls, title]) => (
-    <span class={`badge ${cls} ${summary[key] === 0 ? 'zero' : ''}`} title={title}>{summary[key]} {cls === 'outdated-major' ? 'major' : cls}</span>
+  {bySeverity.map(({ severity, count }) => (
+    <span class={`badge sev-${severity}`} title={severityTitles[severity]}>{count} {severity}</span>
   ))}
+  {bySeverity.length === 0 && <span class="badge zero" title="security advisories">0 vulnerable</span>}
+  {items.map(([key, cls, label, title]) => (
+    <span class={`badge ${cls} ${summary[key] === 0 ? 'zero' : ''}`} title={title}>{summary[key]} {label}</span>
+  ))}
+  {byStaleTier.map(({ years, count }) => (
+    <span class={`badge stale-${years}y`} title={staleTitle(years)}>{count} {staleLabel(years)}</span>
+  ))}
+  {byStaleTier.length === 0 && <span class="badge zero" title="latest release older than a year">0 stale</span>}
+  <span class={`badge unknown ${summary.unknown === 0 ? 'zero' : ''}`} title="could not be checked">{summary.unknown} unknown</span>
   <span class={`badge ok ${summary.ok === 0 ? 'zero' : ''}`} title="up to date">{summary.ok} ok</span>
 </span>

@@ -1,6 +1,7 @@
 ---
 import type { Dependency } from '../lib/types';
-import { formatAge, formatDate, levelLabels, typeLabels } from '../lib/format';
+import { severityOf } from '../../scripts/lib/tiers.ts';
+import { formatAge, formatDate, statusBadge, typeLabels } from '../lib/format';
 
 interface Props {
   dependencies: Dependency[];
@@ -37,7 +38,7 @@ function resolvedTitle(dep: Dependency) {
   <tbody>
     {dependencies.length === 0 && <tr><td colspan="6" class="muted">No dependencies.</td></tr>}
     {dependencies.map((dep) => (
-      <tr data-level={dep.level} data-name={dep.name.toLowerCase()}>
+      <tr data-level={dep.level} data-severity={dep.flags.severity} data-stale={dep.flags.stale?.years} data-name={dep.name.toLowerCase()}>
         <td class="name">
           {dep.kind === 'npm' || dep.kind === 'alias' ? <a href={npmUrl(dep.packageName)} target="_blank" rel="noopener">{dep.name}</a> : dep.name}
           {dep.kind === 'alias' && <span class="muted small"> → {dep.packageName}</span>}
@@ -53,10 +54,10 @@ function resolvedTitle(dep: Dependency) {
           {dep.latestTime && <span class="muted small" title={dep.latestTime}> {formatDate(dep.latestTime)}</span>}
         </td>
         <td class="status">
-          <span class={`badge ${dep.level}`}>{levelLabels[dep.level]}</span>
+          <span class={`badge ${statusBadge(dep).cls}`}>{statusBadge(dep).label}</span>
           {dep.flags.vulnerable?.map((a) => (
             <span class="advisory">
-              <span class={`sev ${a.severity}`}>{a.severity}</span>{' '}
+              <span class={`sev ${severityOf(a)}`}>{severityOf(a)}</span>{' '}
               <a href={a.url} target="_blank" rel="noopener">{a.title}</a>
               <span class="muted"> ({a.vulnerableVersions})</span>
             </span>

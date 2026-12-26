@@ -2,6 +2,7 @@
  * Turns one package.json dependency plus its registry metadata into a status.
  */
 import semver from 'semver';
+import { highestSeverity, severitySummaryKeys, sortAdvisories, staleSummaryKeys, staleYears } from './tiers.ts';
 import type { Advisory, CollectedDependency, Dependency, Level, RegistryPackage, ResolvedSource, Summary } from './types.ts';
 
 /** Row level in descending severity; used for colouring and sorting. */
@@ -12,22 +13,47 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 export interface AnalyzeOptions {
   /** Reference time in epoch milliseconds. */
   now: number;
+  /** First stale threshold (one "year"); the later tiers are multiples of it. */
   staleAfterDays: number;
 }
 
 export function emptySummary(): Summary {
-  return { dependencies: 0, vulnerable: 0, deprecated: 0, outdated: 0, outdatedMajor: 0, stale: 0, ok: 0, local: 0, unknown: 0 };
+  return {
+    dependencies: 0,
+    vulnerable: 0,
+    vulnerableCritical: 0,
+    vulnerableHigh: 0,
+    vulnerableMedium: 0,
+    vulnerableLow: 0,
+    deprecated: 0,
+    outdated: 0,
+    outdatedMajor: 0,
+    stale: 0,
+    stale1y: 0,
+    stale2y: 0,
+    stale3y: 0,
+    stale5y: 0,
+    ok: 0,
+    local: 0,
+    unknown: 0,
+  };
 }
 
 export function addToSummary(summary: Summary, dep: Dependency): Summary {
   summary.dependencies++;
-  if (dep.flags.vulnerable) summary.vulnerable++;
+  if (dep.flags.vulnerable) {
+    summary.vulnerable++;
+    summary[severitySummaryKeys[dep.flags.severity ?? highestSeverity(dep.flags.vulnerable) ?? 'low']]++;
+  }
   if (dep.flags.deprecated) summary.deprecated++;
   if (dep.flags.outdated) {
     summary.outdated++;
     if (dep.flags.outdated.diff === 'major' || dep.flags.outdated.diff === 'premajor') summary.outdatedMajor++;
   }
-  if (dep.flags.stale) summary.stale++;
+  if (dep.flags.stale) {
+    summary.stale++;
+    summary[staleSummaryKeys[dep.flags.stale.years]]++;
+  }
   if (dep.level === 'ok') summary.ok++;
   if (dep.level === 'local') summary.local++;
   if (dep.level === 'unknown') summary.unknown++;
@@ -143,12 +169,12 @@ export function analyzeDependency(
   }
 
   // Stale: the version in use is already the latest, but that release is older
-  // than the threshold. Outdated dependencies are never stale; the update is
-  // the more useful signal for them.
+  // than a year. The tier says how much older (over 1, 2, 3 or 5 years).
+  // Outdated dependencies are never stale; the update is the more useful
+  // signal for them.
   const onLatest = Boolean(resolved && latest && semver.valid(resolved, { loose: true }) && semver.gte(resolved, latest, { loose: true }));
-  if (onLatest && result.latestAgeDays !== null && result.latestAgeDays > staleAfterDays) {
-    result.flags.stale = { days: result.latestAgeDays };
-  }
+  const years = onLatest ? staleYears(result.latestAgeDays, staleAfterDays) : null;
+  if (years !== null) result.flags.stale = { days: result.latestAgeDays!, years };
 
   // Security advisories affecting the version in use.
   if (resolved && advisories?.length) {
@@ -160,7 +186,10 @@ export function analyzeDependency(
         return false;
       }
     });
-    if (hits.length) result.flags.vulnerable = hits;
+    if (hits.length) {
+      result.flags.vulnerable = sortAdvisories(hits);
+      result.flags.severity = highestSeverity(hits) ?? 'low';
+    }
   }
 
   // Overall level, highest severity wins.

@@ -1,4 +1,4 @@
-import type { Level } from './types';
+import type { Dependency, Level, Severity, StaleYears } from './types';
 
 export function formatDate(iso: string | null | undefined): string {
   if (!iso) return '–';
@@ -28,6 +28,28 @@ export const levelLabels: Record<Level, string> = {
   local: 'local',
   unknown: 'unknown',
 };
+
+export const severityTitles: Record<Severity, string> = {
+  critical: 'security advisory with critical severity',
+  high: 'security advisory with high severity',
+  medium: 'security advisory with medium severity (npm: moderate)',
+  low: 'security advisory with low severity',
+};
+
+export function staleLabel(years: StaleYears): string {
+  return `stale >${years}y`;
+}
+
+export function staleTitle(years: StaleYears): string {
+  return `on the latest version, which was released more than ${years} ${years === 1 ? 'year' : 'years'} ago`;
+}
+
+/** CSS class and text of the status badge of a dependency row. */
+export function statusBadge(dep: Dependency): { cls: string; label: string } {
+  if (dep.level === 'vulnerable' && dep.flags.severity) return { cls: `sev-${dep.flags.severity}`, label: `security: ${dep.flags.severity}` };
+  if (dep.level === 'stale' && dep.flags.stale?.years) return { cls: `stale-${dep.flags.stale.years}y`, label: staleLabel(dep.flags.stale.years) };
+  return { cls: dep.level, label: levelLabels[dep.level] };
+}
 
 export const typeLabels: Record<string, string> = {
   prod: 'dep',

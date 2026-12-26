@@ -18,6 +18,10 @@
   --purple-bg: #fbefff;
   --neutral: #59636e;
   --neutral-bg: #eff2f5;
+  --sev-critical: #a40e26;
+  --sev-high: #d1242f;
+  --sev-medium: #bc4c00;
+  --sev-low: #9a6700;
   --row-vulnerable: #fff5f5;
   --row-deprecated: #fff5f5;
   --row-outdated-major: #fff8f1;
@@ -44,7 +48,11 @@
     --purple-bg: #221a33;
     --neutral: #9198a1;
     --neutral-bg: #21262d;
-    --row-vulnerable: #1d1214;
+    --sev-critical: #8e1519;
+  --sev-high: #da3633;
+  --sev-medium: #bd561d;
+  --sev-low: #9e6a03;
+  --row-vulnerable: #1d1214;
     --row-deprecated: #1d1214;
     --row-outdated-major: #1c1510;
     --row-outdated: #1a1810;
@@ -92,11 +100,19 @@ footer.site { max-width: 1400px; margin: 0 auto; padding: 1rem; color: var(--fg-
   color: var(--neutral); background: var(--neutral-bg); border: 1px solid transparent;
 }
 .badge.ok { color: var(--ok); background: var(--ok-bg); }
-.badge.stale { color: var(--warn); background: var(--warn-bg); }
+/* stale tiers: over 1 year is still green, then yellow, orange, red */
+.badge.stale-1y { color: var(--ok); background: var(--ok-bg); }
+.badge.stale, .badge.stale-2y { color: var(--warn); background: var(--warn-bg); }
+.badge.stale-3y { color: var(--orange); background: var(--orange-bg); }
+.badge.stale-5y { color: var(--danger); background: var(--danger-bg); }
 .badge.outdated { color: var(--warn); background: var(--warn-bg); }
 .badge.outdated-major { color: var(--orange); background: var(--orange-bg); }
 .badge.deprecated { color: var(--danger); background: var(--danger-bg); }
-.badge.vulnerable { color: #fff; background: var(--danger); }
+/* security severities: solid fills, so they stand apart from the tinted badges */
+.badge.vulnerable, .badge.sev-high { color: #fff; background: var(--sev-high); }
+.badge.sev-critical { color: #fff; background: var(--sev-critical); }
+.badge.sev-medium { color: #fff; background: var(--sev-medium); }
+.badge.sev-low { color: #fff; background: var(--sev-low); }
 .badge.local, .badge.unknown { color: var(--neutral); background: var(--neutral-bg); }
 .badge.type { color: var(--purple); background: var(--purple-bg); font-weight: 500; }
 .badge.zero { color: var(--neutral); background: var(--neutral-bg); opacity: 0.6; font-weight: 500; }
@@ -126,7 +142,7 @@ tr[data-level="local"] td, tr[data-level="local"] td a { color: var(--fg-muted);
 .status .advisory { display: block; font-size: 0.82rem; }
 .sev { font-weight: 600; text-transform: uppercase; font-size: 0.72rem; }
 .sev.critical, .sev.high { color: var(--danger); }
-.sev.moderate { color: var(--orange); }
+.sev.medium { color: var(--orange); }
 .sev.low { color: var(--warn); }
 .overview td:first-child { white-space: nowrap; }
 
@@ -171,7 +187,7 @@ body.problems-only tr.overview-row[data-issues="0"] { display: none; }
 tr.filtered-out, details.filtered-out { display: none !important; }
 
 .legend { display: flex; gap: 0.5rem 1.25rem; flex-wrap: wrap; font-size: 0.85rem; color: var(--fg-muted); margin: 0.75rem 0; }
-.legend span { display: inline-flex; gap: 0.35rem; align-items: center; }
+.legend > span { display: inline-flex; gap: 0.35rem; align-items: center; flex-wrap: wrap; }
 .nowrap { white-space: nowrap; }
 
 /* history charts ------------------------------------------------------------
@@ -214,3 +230,13 @@ tr.filtered-out, details.filtered-out { display: none !important; }
 details.htable > .body { padding: 0 0.85rem 0.5rem; overflow-x: auto; }
 details.hbox { background: var(--bg-muted); }
 details.hbox > .body { padding: 0 0.85rem 0.5rem; }
+
+/* vulnerabilities page ------------------------------------------------------ */
+.sevnav { display: flex; gap: 0.4rem; flex-wrap: wrap; margin: 0.75rem 0; }
+.sevnav a:hover { text-decoration: none; filter: brightness(1.1); }
+.vulns td.usage { min-width: 16rem; }
+.vulns .advisory { display: block; font-size: 0.85rem; margin-bottom: 0.15rem; }
+details.usages { border: 0; margin: 0; background: none; }
+details.usages > summary { padding: 0; gap: 0.3rem; }
+details.usages ul { margin: 0.3rem 0 0; padding-left: 1.2rem; font-size: 0.82rem; }
+details.usages li { margin: 0.1rem 0; }

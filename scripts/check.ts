@@ -154,7 +154,7 @@ fs.writeFileSync(reportFile, JSON.stringify(report));
 const s = report.summary;
 console.log(`Wrote ${path.relative(process.cwd(), reportFile)}`);
 console.log(
-  `  ${s.dependencies} dependencies: ${s.vulnerable} vulnerable, ${s.deprecated} deprecated, ${s.outdated} outdated (${s.outdatedMajor} major), ${s.stale} stale, ${s.unknown} unknown, ${s.local} local`,
+  `  ${s.dependencies} dependencies: ${s.vulnerable} vulnerable (${s.vulnerableCritical} critical, ${s.vulnerableHigh} high, ${s.vulnerableMedium} medium, ${s.vulnerableLow} low), ${s.deprecated} deprecated, ${s.outdated} outdated (${s.outdatedMajor} major), ${s.stale} stale (${s.stale1y} over 1y, ${s.stale2y} over 2y, ${s.stale3y} over 3y, ${s.stale5y} over 5y), ${s.unknown} unknown, ${s.local} local`,
 );
 console.log(
   `  registry: ${client.stats.requests} requests, ${client.stats.cacheHits} cache hits, ${client.stats.retries} retries, ${client.stats.rateLimited} rate limited, ${client.stats.notFound} not found, ${client.stats.failed} failed`,

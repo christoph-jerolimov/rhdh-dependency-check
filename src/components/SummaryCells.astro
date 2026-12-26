@@ -1,0 +1,16 @@
+---
+import { severities, severitySummaryKeys, staleSummaryKeys, staleTiers } from '../../scripts/lib/tiers.ts';
+import type { Summary } from '../lib/types';
+
+interface Props {
+  summary: Summary;
+}
+const { summary } = Astro.props;
+---
+<td class="num">{summary.dependencies}</td>
+{severities.map((severity) => <td class={`num sevnum-${severity}`}>{summary[severitySummaryKeys[severity]] || ''}</td>)}
+<td class="num">{summary.deprecated || ''}</td>
+<td class="num">{summary.outdatedMajor || ''}</td>
+<td class="num">{summary.outdated || ''}</td>
+{[...staleTiers].reverse().map((years) => <td class="num">{summary[staleSummaryKeys[years]] || ''}</td>)}
+<td class="num">{summary.unknown || ''}</td>

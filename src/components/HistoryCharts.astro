@@ -1,5 +1,5 @@
 ---
-import { buildChart, chartSize, loadHistory, metrics, type MetricKey } from '../lib/history';
+import { buildChart, chartSize, loadHistory, metrics, recordedRows, type MetricKey } from '../lib/history';
 
 interface Props {
   /** File name inside history/, e.g. "all.csv". */
@@ -13,9 +13,11 @@ interface Props {
 }
 const { file, reportDate, sourceUrl, omit = [] } = Astro.props;
 const rows = loadHistory(file);
-const applicable = metrics.filter((m) => !omit.includes(m.key));
-const allZero = rows ? applicable.filter((m) => rows.every((r) => (Number(r[m.key]) || 0) === 0)) : [];
-const charts = rows?.length ? applicable.filter((m) => !allZero.includes(m)).map((m) => buildChart(rows, m, reportDate)) : [];
+// Measures added later have no value in older rows: each chart starts at its
+// first recorded value, and a measure without any value yet is left out.
+const applicable = metrics.filter((m) => !omit.includes(m.key) && rows !== null && recordedRows(rows, m.key).length > 0);
+const allZero = rows ? applicable.filter((m) => recordedRows(rows, m.key).every((r) => (Number(r[m.key]) || 0) === 0)) : [];
+const charts = rows?.length ? applicable.filter((m) => !allZero.includes(m)).map((m) => buildChart(recordedRows(rows, m.key), m, reportDate)) : [];
 const { width, height, left, right } = chartSize;
 ---
 <section class="history">

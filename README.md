@@ -15,9 +15,17 @@ checked against the npm registry for
 - **outdated**: a newer `latest` version exists than the resolved version
   (the lockfile version, or the highest version matching the range),
 - **deprecated**: the resolved or the latest version is deprecated,
-- **security**: an npm security advisory covers the resolved version,
+- **security**: an npm security advisory covers the resolved version. The
+  label is the highest severity among the matching advisories: **critical**,
+  **high**, **medium** (npm calls it "moderate") or **low**. A dependency is
+  counted once, under that severity.
 - **stale**: the resolved version is already the latest, but that release is
-  older than a year. Outdated dependencies are never marked stale.
+  old: more than **1 year** (still green), **2 years** (yellow), **3 years**
+  (orange) or **5 years** (red). A dependency is counted in one tier only, the
+  oldest that applies. Outdated dependencies are never marked stale.
+
+The *Vulnerabilities* page lists every package with an advisory, ordered by
+severity, with the affected versions and where they are used.
 
 Repositories with a `workspaces/` directory (community-plugins, rhdh-plugins,
 rhdh-plugin-export-overlays) are grouped by workspace; every workspace and
@@ -50,7 +58,11 @@ runs daily (and on demand) and deploys to GitHub Pages:
 | `package_json_files` | scanned package.json files |
 | `plugins` | packages with a Backstage plugin or plugin-module role; for rhdh-plugin-export-overlays, the entries of its `plugins-list.yaml` files |
 | `workspaces` | directories under `workspaces/` (0 for repositories without them) |
-| `dependencies` … `ok` | the badge numbers shown on the site: dependencies, vulnerable, deprecated, major, outdated, stale, unknown, ok |
+| `dependencies` … `ok` | the numbers shown on the site: dependencies, vulnerable, deprecated, major, outdated, stale, unknown, ok |
+| `vulnerable_critical` … `vulnerable_low` | `vulnerable` split by highest advisory severity (critical, high, medium, low) |
+| `stale_1y` … `stale_5y` | `stale` split by the age of the latest release (over 1, 2, 3, 5 years) |
+
+The split columns were added later; rows recorded before that leave them empty.
 
 A file only records changes. When a run produces the same numbers as the last
 row, the file is not touched and nothing is committed. A second run on the same

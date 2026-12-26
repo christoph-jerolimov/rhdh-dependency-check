@@ -3,13 +3,15 @@
 interface Props {
   filterPlaceholder?: string;
   showExpand?: boolean;
+  /** The "Only show findings" toggle; pages that list findings only do not need it. */
+  showProblemsOnly?: boolean;
 }
-const { filterPlaceholder = 'Filter dependencies by name…', showExpand = true } = Astro.props;
+const { filterPlaceholder = 'Filter dependencies by name…', showExpand = true, showProblemsOnly = true } = Astro.props;
 ---
 <div class="controls" id="controls">
   {showExpand && <button type="button" data-action="expand">Expand all</button>}
   {showExpand && <button type="button" data-action="collapse">Collapse all</button>}
-  <label><input type="checkbox" id="problems-only" /> Only show findings</label>
+  {showProblemsOnly && <label><input type="checkbox" id="problems-only" /> Only show findings</label>}
   <input type="search" id="name-filter" placeholder={filterPlaceholder} autocomplete="off" />
   <span class="muted small" id="filter-status"></span>
 </div>
@@ -20,6 +22,7 @@ const { filterPlaceholder = 'Filter dependencies by name…', showExpand = true 
   const status = document.getElementById('filter-status');
 
   const applyProblemsOnly = () => {
+    if (!problemsOnly) return; // keep the stored preference on pages without the toggle
     const on = Boolean(problemsOnly?.checked);
     body.classList.toggle('problems-only', on);
     try {
