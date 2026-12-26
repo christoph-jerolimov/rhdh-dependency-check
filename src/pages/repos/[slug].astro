@@ -30,6 +30,12 @@ const reportDate = loadReport()?.generatedAt.slice(0, 10) ?? new Date().toISOStr
     {grouped && <span> · {workspaces.filter((w) => w.name).length} workspaces under <code>{repo.workspaceDir}/</code></span>}
   </p>
   <p><Counts summary={repo.summary} /></p>
+  {repo.ignoreOutdated?.length > 0 && (
+    <p class="small muted">
+      Updates of {repo.ignoreOutdated.map((pattern, i) => <>{i > 0 && ', '}<code>{pattern}</code></>)} are not counted as outdated in this repository;
+      deprecations and security advisories of these packages still are.
+    </p>
+  )}
 
   <details class="hbox" open>
     <summary><span class="title">History</span></summary>

@@ -33,6 +33,7 @@ export const repositories: RepositoryConfig[] = [
     url: 'https://github.com/backstage/community-plugins',
     description: 'Backstage community plugins, one workspace per plugin family.',
     workspaceDir: 'workspaces',
+    ignoreOutdated: ['@backstage/*'],
   },
   {
     slug: 'rhdh',
@@ -46,6 +47,7 @@ export const repositories: RepositoryConfig[] = [
     url: 'https://github.com/redhat-developer/rhdh-plugins',
     description: 'Red Hat Developer Hub plugins, one workspace per plugin family.',
     workspaceDir: 'workspaces',
+    ignoreOutdated: ['@backstage/*'],
   },
   {
     slug: 'rhdh-plugin-export-overlays',

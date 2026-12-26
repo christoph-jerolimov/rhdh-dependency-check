@@ -14,6 +14,9 @@ checked against the npm registry for
 
 - **outdated**: a newer `latest` version exists than the resolved version
   (the lockfile version, or the highest version matching the range),
+  Updates of `@backstage/*` packages are not counted as outdated in
+  community-plugins and rhdh-plugins (`ignoreOutdated` in
+  [`scripts/config.ts`](scripts/config.ts)),
 - **deprecated**: the resolved or the latest version is deprecated,
 - **security**: an npm security advisory covers the resolved version. The
   label is the highest severity among the matching advisories: **critical**,

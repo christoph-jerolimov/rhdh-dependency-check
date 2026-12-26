@@ -69,6 +69,9 @@ function resolvedTitle(dep: Dependency) {
             </span>
           )}
           {dep.flags.outdated && <span class="detail">{outdatedText(dep)}</span>}
+          {dep.flags.outdatedIgnored && (
+            <span class="detail">{dep.flags.outdatedIgnored.diff} update available, not counted as outdated (<code>{dep.flags.outdatedIgnored.pattern}</code> is ignored in this repository)</span>
+          )}
           {dep.flags.stale && (
             <span class="detail">Latest release is {formatAge(dep.flags.stale.days).replace(' ago', ' old')}</span>
           )}

@@ -12,6 +12,7 @@ import {
   reportFile,
   requestConcurrency,
   requestIntervalMs,
+  repositories as repositoryConfigs,
   staleAfterDays,
 } from './config.ts';
 import { addToSummary, analyzeDependency, emptySummary, mergeSummaries, type AnalyzeOptions } from './lib/analyze.ts';
@@ -91,10 +92,12 @@ const report: Report = {
 
 for (const repo of input.repositories) {
   const repoSummary = emptySummary();
+  const ignoreOutdated = repositoryConfigs.find((config) => config.slug === repo.slug)?.ignoreOutdated ?? [];
+  const repoOptions: AnalyzeOptions = { ...analyzeOptions, ignoreOutdated };
   const packages: PackageJson[] = repo.packages.map((pkg) => {
     const summary = emptySummary();
     const dependencies = pkg.dependencies.map((dep) => {
-      const analysed = analyzeDependency(dep, infoByName.get(dep.packageName), advisoriesByName[dep.packageName], analyzeOptions);
+      const analysed = analyzeDependency(dep, infoByName.get(dep.packageName), advisoriesByName[dep.packageName], repoOptions);
       addToSummary(summary, analysed);
       return analysed;
     });
@@ -102,7 +105,7 @@ for (const repo of input.repositories) {
     return { ...pkg, summary, dependencies };
   });
   mergeSummaries(report.summary, repoSummary);
-  const analysedRepo: Repository = { ...repo, packages, summary: repoSummary };
+  const analysedRepo: Repository = { ...repo, ignoreOutdated, packages, summary: repoSummary };
   report.repositories.push(analysedRepo);
 }
 

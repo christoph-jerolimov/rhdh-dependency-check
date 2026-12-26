@@ -15,6 +15,15 @@ export interface AnalyzeOptions {
   now: number;
   /** First stale threshold (one "year"); the later tiers are multiples of it. */
   staleAfterDays: number;
+  /** Package name patterns (`*` wildcard) that are never reported as outdated. */
+  ignoreOutdated?: readonly string[];
+}
+
+/** The first pattern that matches `name`; `*` matches any characters. */
+export function matchingPattern(name: string, patterns: readonly string[] | undefined): string | undefined {
+  return patterns?.find((pattern) =>
+    new RegExp(`^${pattern.split('*').map((part) => part.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*')}$`).test(name),
+  );
 }
 
 export function emptySummary(): Summary {
@@ -95,7 +104,7 @@ export function analyzeDependency(
   dep: CollectedDependency,
   info: RegistryPackage | undefined,
   advisories: Advisory[] | undefined,
-  { now, staleAfterDays }: AnalyzeOptions,
+  { now, staleAfterDays, ignoreOutdated }: AnalyzeOptions,
 ): Dependency {
   const result: Dependency = {
     ...dep,
@@ -160,7 +169,9 @@ export function analyzeDependency(
 
   // Outdated: a newer "latest" exists than the version in use.
   if (resolved && latest && semver.valid(resolved, { loose: true }) && semver.lt(resolved, latest, { loose: true })) {
-    result.flags.outdated = {
+    const ignored = matchingPattern(dep.packageName, ignoreOutdated);
+    if (ignored) result.flags.outdatedIgnored = { diff: semver.diff(resolved, latest) ?? 'unknown', pattern: ignored };
+    else result.flags.outdated = {
       diff: semver.diff(resolved, latest) ?? 'unknown',
       rangeAllowsLatest: Boolean(semver.validRange(dep.range, { loose: true })) && semver.satisfies(latest, dep.range, { loose: true }),
       behindDays:

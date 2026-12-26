@@ -25,6 +25,12 @@ export interface RepositoryConfig {
    * repositories that do not contain the plugin packages themselves.
    */
   pluginListFile?: string;
+  /**
+   * Package name patterns (`*` matches any characters) whose updates are not
+   * reported as outdated in this repository, e.g. because the versions are
+   * managed centrally. Deprecations, advisories and stale releases still are.
+   */
+  ignoreOutdated?: string[];
 }
 
 /** A dependency as read from package.json (output of collect). */
@@ -91,6 +97,8 @@ export interface DependencyFlags {
   unknown?: { reason: string };
   deprecated?: { message: string; resolvedDeprecated: boolean; latestDeprecated: boolean };
   outdated?: { diff: string; rangeAllowsLatest: boolean; behindDays: number | null };
+  /** A newer version exists, but updates of this package are ignored in this repository. */
+  outdatedIgnored?: { diff: string; pattern: string };
   stale?: { days: number; years: StaleYears };
   vulnerable?: Advisory[];
   /** Highest severity among `vulnerable`. */
@@ -139,6 +147,8 @@ export interface PackageJson extends Omit<CollectedPackage, 'dependencies'> {
 }
 
 export interface Repository extends Omit<CollectedRepository, 'packages'> {
+  /** Package name patterns whose updates are not reported as outdated here. */
+  ignoreOutdated: string[];
   summary: Summary;
   packages: PackageJson[];
 }
