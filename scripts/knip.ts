@@ -1,6 +1,7 @@
 /**
  * Walks every cloned repository, reads all knip-report.md files and records
- * the unused dependencies and devDependencies they list.
+ * the unused dependencies, unused devDependencies and unlisted dependencies
+ * they list.
  * Output: data/knip.json
  */
 import fs from 'node:fs';
@@ -65,11 +66,12 @@ for (const repo of repositories) {
       workspace,
       unusedDependencies: [...(sections.get('Unused dependencies') ?? [])].sort(byName),
       unusedDevDependencies: [...(sections.get('Unused devDependencies') ?? [])].sort(byName),
+      unlistedDependencies: [...(sections.get('Unlisted dependencies') ?? [])].sort(byName),
     });
   }
-  const count = (key: 'unusedDependencies' | 'unusedDevDependencies') => packages.reduce((sum, p) => sum + p[key].length, 0);
+  const count = (key: 'unusedDependencies' | 'unusedDevDependencies' | 'unlistedDependencies') => packages.reduce((sum, p) => sum + p[key].length, 0);
   console.log(
-    `${repo.name}: ${packages.length} ${knipReportFileName} files, ${count('unusedDependencies')} unused dependencies, ${count('unusedDevDependencies')} unused devDependencies`,
+    `${repo.name}: ${packages.length} ${knipReportFileName} files, ${count('unusedDependencies')} unused dependencies, ${count('unusedDevDependencies')} unused devDependencies, ${count('unlistedDependencies')} unlisted dependencies`,
   );
   output.repositories.push({
     slug: repo.slug,

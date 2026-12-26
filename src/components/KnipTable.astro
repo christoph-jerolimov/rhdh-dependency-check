@@ -1,5 +1,5 @@
 ---
-/** Unused dependencies and devDependencies of the given packages, one row per package. */
+/** Unused dependencies, unused devDependencies and unlisted dependencies of the given packages, one row per package. */
 import type { KnipIssue, KnipPackage, KnipRepository } from '../lib/types';
 
 interface Props {
@@ -12,11 +12,11 @@ const blob = (file: string) => `${repo.url}/blob/${ref}/${file}`;
 const issueUrl = (pkg: KnipPackage, issue: KnipIssue) =>
   issue.file ? `${blob(`${pkg.dir}/${issue.file}`)}${issue.line ? `#L${issue.line}` : ''}` : blob(pkg.file);
 const filterName = (pkg: KnipPackage) =>
-  [pkg.name ?? pkg.dir, ...pkg.unusedDependencies.map((i) => i.name), ...pkg.unusedDevDependencies.map((i) => i.name)].join(' ').toLowerCase();
+  [pkg.name ?? pkg.dir, ...pkg.unusedDependencies.map((i) => i.name), ...pkg.unusedDevDependencies.map((i) => i.name), ...pkg.unlistedDependencies.map((i) => i.name)].join(' ').toLowerCase();
 ---
 <table class="deps knip">
   <thead>
-    <tr><th>Package / plugin</th><th>Unused dependencies</th><th>Unused devDependencies</th></tr>
+    <tr><th>Package / plugin</th><th>Unused dependencies</th><th>Unused devDependencies</th><th title="imported in the code, but missing from package.json">Unlisted dependencies</th></tr>
   </thead>
   <tbody>
     {packages.map((pkg) => (
@@ -36,6 +36,18 @@ const filterName = (pkg: KnipPackage) =>
             )}
           </td>
         ))}
+        <td>
+          {pkg.unlistedDependencies.length === 0 ? <span class="muted">–</span> : (
+            <ul class="knip-list">
+              {pkg.unlistedDependencies.map((issue) => (
+                <li>
+                  <a href={issueUrl(pkg, issue)} target="_blank" rel="noopener" title={issue.file ? `imported in ${issue.file}${issue.line ? `:${issue.line}` : ''}` : ''}>{issue.name}</a>
+                  {issue.file && <span class="muted small"> {issue.file.split('/').pop()}{issue.line ? `:${issue.line}` : ''}</span>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </td>
       </tr>
     ))}
   </tbody>

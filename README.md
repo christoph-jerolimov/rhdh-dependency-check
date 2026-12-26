@@ -46,7 +46,8 @@ runs daily (and on demand) and deploys to GitHub Pages:
    `optionalDependencies`, and resolves exact versions from the nearest
    `yarn.lock` / `package-lock.json`. Output: `data/packages.json`.
 3. `npm run knip` – reads every `knip-report.md` in the cloned repositories
-   and records the unused dependencies and devDependencies they list.
+   and records the unused dependencies, unused devDependencies and unlisted
+   dependencies they list.
    Output: `data/knip.json`, shown on the *Knip reports* page.
 4. `npm run check` – looks up every unique package on the npm registry and the
    bulk advisory endpoint used by `npm audit`, then writes `data/report.json`.

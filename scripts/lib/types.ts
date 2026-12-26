@@ -214,6 +214,8 @@ export interface KnipPackage {
   workspace: string | null;
   unusedDependencies: KnipIssue[];
   unusedDevDependencies: KnipIssue[];
+  /** Packages imported in the code but missing from package.json; `file` is the importing source file. */
+  unlistedDependencies: KnipIssue[];
 }
 
 export interface KnipRepository extends GitInfo {
