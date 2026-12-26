@@ -79,18 +79,18 @@ const reportCount = repos.reduce((sum, r) => sum + r.repo.packages.length, 0);
             {r.repo.commit && <span>Commit <a href={`${r.repo.url}/commit/${r.repo.commit}`} target="_blank" rel="noopener"><code>{r.repo.commit.slice(0, 7)}</code></a> from {formatDate(r.repo.commitDate)} · </span>}
             {r.repo.packages.length === 0
               ? 'no knip-report.md files in this repository'
-              : `${r.repo.packages.length} knip-report.md files, ${r.findings.length} with findings · ${r.unlisted} unlisted dependencies · ${r.deps} unused dependencies · ${r.devDeps} unused devDependencies · ${r.optionalPeers} referenced optional peerDependencies`}
+              : `${r.repo.packages.length} knip-report.md files, ${r.findings.length} with findings · ${r.unlisted} unlisted dependencies · ${r.deps} unused dependencies · ${r.devDeps} unused devDependencies${r.optionalPeers > 0 ? ` · ${r.optionalPeers} referenced optional peerDependencies` : ''}`}
           </p>
 
           {r.repo.packages.length > 0 && r.findings.length === 0 && <p class="muted">No findings reported.</p>}
 
-          {r.findings.length > 0 && !r.repo.workspaceDir && <KnipTable repo={r.repo} packages={r.findings} />}
+          {r.findings.length > 0 && !r.repo.workspaceDir && <KnipTable repo={r.repo} packages={r.findings} showOptionalPeers={r.optionalPeers > 0} />}
 
           {r.workspaces.length > 0 && (
             <>
               <table class="overview">
                 <thead>
-                  <tr><th>Workspace</th><th class="num">knip-report.md files</th><th class="num">packages with findings</th><th class="num">unlisted dependencies</th><th class="num">unused dependencies</th><th class="num">unused devDependencies</th><th class="num">referenced optional peerDependencies</th></tr>
+                  <tr><th>Workspace</th><th class="num">knip-report.md files</th><th class="num">packages with findings</th><th class="num">unlisted dependencies</th><th class="num">unused dependencies</th><th class="num">unused devDependencies</th>{r.optionalPeers > 0 && <th class="num">referenced optional peerDependencies</th>}</tr>
                 </thead>
                 <tbody>
                   {r.workspaces.map((ws) => (
@@ -101,7 +101,7 @@ const reportCount = repos.reduce((sum, r) => sum + r.repo.packages.length, 0);
                       <td class="num">{count(ws.packages, 'unlistedDependencies') || ''}</td>
                       <td class="num">{count(ws.packages, 'unusedDependencies') || ''}</td>
                       <td class="num">{count(ws.packages, 'unusedDevDependencies') || ''}</td>
-                      <td class="num">{count(ws.packages, 'referencedOptionalPeerDependencies') || ''}</td>
+                      {r.optionalPeers > 0 && <td class="num">{count(ws.packages, 'referencedOptionalPeerDependencies') || ''}</td>}
                     </tr>
                   ))}
                 </tbody>
@@ -120,7 +120,7 @@ const reportCount = repos.reduce((sum, r) => sum + r.repo.packages.length, 0);
                     </span>
                   </summary>
                   <div class="body knip-body">
-                    <KnipTable repo={r.repo} packages={ws.packages} />
+                    <KnipTable repo={r.repo} packages={ws.packages} showOptionalPeers={r.optionalPeers > 0} />
                   </div>
                 </details>
               ))}
