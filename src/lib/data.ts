@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { emptySummary } from '../../scripts/lib/analyze.ts';
 import { highestSeverity, severities, sortAdvisories } from '../../scripts/lib/tiers.ts';
-import type { Advisory, Dependency, PackageJson, Report, Repository, Severity, Summary, Workspace } from './types';
+import type { Advisory, Dependency, PackageJson, Report, Repository, Severity, StaleYears, Summary, Workspace } from './types';
 
 export { emptySummary };
 
@@ -109,4 +109,58 @@ export function vulnerablePackages(report: Report): VulnerablePackage[] {
       b.usages.length - a.usages.length ||
       a.name.localeCompare(b.name),
   );
+}
+
+export interface StaleUsage {
+  repo: Repository;
+  pkg: PackageJson;
+  dep: Dependency;
+}
+
+/** An npm package with at least one usage on its latest version, which is over a year old. */
+export interface StalePackage {
+  name: string;
+  years: StaleYears;
+  /** Age of the latest release in days. */
+  days: number;
+  latest: string | null;
+  latestTime: string | null;
+  deprecated: boolean;
+  /** Usages on the latest version. */
+  usages: StaleUsage[];
+  /** All usages, including those on older versions. */
+  usageCount: number;
+  repositories: string[];
+}
+
+/** All stale packages, the oldest latest release first. */
+export function stalePackages(report: Report): StalePackage[] {
+  const byName = new Map<string, StalePackage>();
+  for (const repo of report.repositories) {
+    for (const pkg of repo.packages) {
+      for (const dep of pkg.dependencies) {
+        const stale = dep.flags.stale;
+        if (!stale) continue;
+        let entry = byName.get(dep.packageName);
+        if (!entry) {
+          const info = report.packages[dep.packageName];
+          entry = {
+            name: dep.packageName,
+            years: stale.years,
+            days: stale.days,
+            latest: dep.latest,
+            latestTime: dep.latestTime,
+            deprecated: Boolean(info?.deprecated),
+            usages: [],
+            usageCount: info?.usageCount ?? 0,
+            repositories: [],
+          };
+          byName.set(dep.packageName, entry);
+        }
+        entry.usages.push({ repo, pkg, dep });
+        if (!entry.repositories.includes(repo.slug)) entry.repositories.push(repo.slug);
+      }
+    }
+  }
+  return [...byName.values()].sort((a, b) => b.days - a.days || b.usages.length - a.usages.length || a.name.localeCompare(b.name));
 }

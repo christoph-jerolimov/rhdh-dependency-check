@@ -28,7 +28,8 @@ checked against the npm registry for
   oldest that applies. Outdated dependencies are never marked stale.
 
 The *Vulnerabilities* page lists every package with an advisory, ordered by
-severity, with the affected versions and where they are used.
+severity, with the affected versions and where they are used. The *Stale*
+page lists every stale package, the oldest latest release first.
 
 Repositories with a `workspaces/` directory (community-plugins, rhdh-plugins,
 rhdh-plugin-export-overlays) are grouped by workspace; every workspace and

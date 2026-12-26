@@ -27,7 +27,7 @@ const vulnerablePackages = packages.filter((p) => p.advisories.length).length;
       <h2>All repositories</h2>
       <p><Counts summary={report.summary} /></p>
       <p class="muted small">
-        {packages.length} unique npm packages: <a href={href('/vulnerabilities/')}>{vulnerablePackages} with advisories</a>, {deprecatedPackages} deprecated, {stalePackages} stale (used at their latest version, which is over a year old).{' '}
+        {packages.length} unique npm packages: <a href={href('/vulnerabilities/')}>{vulnerablePackages} with advisories</a>, {deprecatedPackages} deprecated, <a href={href('/stale/')}>{stalePackages} stale</a> (used at their latest version, which is over a year old).{' '}
         <a href={href('/packages/')}>Browse all packages</a>.
       </p>
 

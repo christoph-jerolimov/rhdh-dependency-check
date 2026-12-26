@@ -1,0 +1,83 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Controls from '../components/Controls.astro';
+import { staleTiers } from '../../scripts/lib/tiers.ts';
+import { loadReport, stalePackages } from '../lib/data';
+import { anchorId, formatAge, formatDate, href, staleLabel, staleTitle, typeLabels } from '../lib/format';
+
+const report = loadReport();
+const packages = report ? stalePackages(report) : [];
+const usageCount = packages.reduce((sum, p) => sum + p.usages.length, 0);
+// Oldest tier first.
+const groups = staleTiers.map((years) => ({ years, packages: packages.filter((p) => p.years === years) }));
+const heading = (years: number) => `Latest release over ${years} ${years === 1 ? 'year' : 'years'} old`;
+---
+<Layout title="Stale dependencies" description="Dependencies whose latest release is more than a year old, the oldest first.">
+  <h1>Stale dependencies</h1>
+  <p class="muted">
+    {packages.length} npm packages are used at their latest version although that release is more than a year old, in {usageCount} dependency
+    entries. Ordered by the age of the latest release, the oldest first. Outdated dependencies are not listed here; an update exists for them.
+  </p>
+
+  {!report && <p><strong>No report data yet.</strong> Run <code>npm run report</code>, then rebuild the site.</p>}
+  {report && packages.length === 0 && <p>No stale dependencies.</p>}
+
+  {packages.length > 0 && (
+    <>
+      <p class="sevnav">
+        {groups.map((g) =>
+          g.packages.length ? (
+            <a class={`badge stale-${g.years}y`} href={`#stale-${g.years}y`} title={staleTitle(g.years)}>{g.packages.length} {staleLabel(g.years)}</a>
+          ) : (
+            <span class="badge zero" title={staleTitle(g.years)}>0 {staleLabel(g.years)}</span>
+          ),
+        )}
+      </p>
+      <Controls showExpand={false} showProblemsOnly={false} filterPlaceholder="Filter packages by name…" />
+
+      {groups.filter((g) => g.packages.length > 0).map((g) => (
+        <>
+          <h2 id={`stale-${g.years}y`}>
+            <span class={`badge stale-${g.years}y`}>{staleLabel(g.years)}</span>{' '}
+            {heading(g.years)}
+            <span class="muted small"> · {g.packages.length} {g.packages.length === 1 ? 'package' : 'packages'} · {g.packages.reduce((sum, p) => sum + p.usages.length, 0)} dependency entries</span>
+          </h2>
+          <table class="deps vulns">
+            <thead>
+              <tr><th>Package</th><th>Latest</th><th>Published</th><th>Age</th><th>Used in</th></tr>
+            </thead>
+            <tbody>
+              {g.packages.map((p) => (
+                <tr data-level="stale" data-stale={p.years} data-name={p.name.toLowerCase()}>
+                  <td class="name">
+                    <a href={`https://www.npmjs.com/package/${p.name}`} target="_blank" rel="noopener">{p.name}</a>
+                    {p.deprecated && <span class="badge deprecated" style="margin-left:0.4rem">deprecated</span>}
+                  </td>
+                  <td>{p.latest ? <code>{p.latest}</code> : <span class="muted">–</span>}</td>
+                  <td class="nowrap" title={p.latestTime ?? ''}>{formatDate(p.latestTime)}</td>
+                  <td class="nowrap">{formatAge(p.days).replace(' ago', '')}</td>
+                  <td class="usage">
+                    <details class="usages">
+                      <summary>
+                        {p.usages.length} {p.usages.length === 1 ? 'entry' : 'entries'} in {p.repositories.join(', ')}
+                        {p.usageCount > p.usages.length && <span class="muted small"> ({p.usageCount - p.usages.length} more on older versions)</span>}
+                      </summary>
+                      <ul>
+                        {p.usages.map((u) => (
+                          <li>
+                            <a href={`${href(`/repos/${u.repo.slug}/`)}#${anchorId('pkg', u.pkg.file)}`}>{u.pkg.name ?? u.pkg.file}</a>
+                            <span class="muted"> {u.repo.slug}/{u.pkg.file} · {typeLabels[u.dep.type] ?? u.dep.type}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      ))}
+    </>
+  )}
+</Layout>

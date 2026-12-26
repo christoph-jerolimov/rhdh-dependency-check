@@ -27,6 +27,7 @@ const report = loadReport();
           <a href={href('/')}>Overview</a>
           {report?.repositories.map((repo) => <a href={href(`/repos/${repo.slug}/`)}>{repo.slug}</a>)}
           <a href={href('/vulnerabilities/')}>Vulnerabilities</a>
+          <a href={href('/stale/')}>Stale</a>
           <a href={href('/packages/')}>All packages</a>
         </nav>
         <span class="spacer" style="flex:1"></span>
