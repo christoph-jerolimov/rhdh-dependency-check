@@ -1,2 +1,3 @@
 date,knip_reports,packages_with_findings,unlisted_dependencies,unused_dependencies,unused_dev_dependencies,referenced_optional_peer_dependencies
 2026-12-26,227,104,11,177,127,3
+2026-12-30,227,103,11,177,125,3
